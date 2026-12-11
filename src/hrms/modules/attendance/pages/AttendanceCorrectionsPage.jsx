@@ -185,9 +185,9 @@ export const AttendanceCorrectionsPage = () => {
             </span>);
                 }
                 return (<div className="flex items-center justify-end gap-1.5">
-            <button onClick={() => handleOpenReview(r, 'Rejected')} className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 rounded-lg transition-colors" title="Reject">
-              <X className="w-4 h-4"/>
-            </button>
+            <Button variant="outline" size="sm" className="text-rose-600 border-rose-200 hover:bg-rose-50 dark:border-rose-800/60 dark:text-rose-400 dark:hover:bg-rose-950/50" onClick={() => handleOpenReview(r, 'Rejected')} leftIcon={<X className="w-3.5 h-3.5"/>}>
+              Reject
+            </Button>
             <Button variant="primary" size="sm" onClick={() => handleOpenReview(r, 'Approved')} leftIcon={<Check className="w-3.5 h-3.5"/>}>
               Approve
             </Button>

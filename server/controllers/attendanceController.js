@@ -9,13 +9,41 @@ function localDate(d = new Date()) {
 }
 
 /* When the person's day starts and how many minutes of grace they get: their shift, else the attendance settings. */
-function shiftStartFor(employeeId) {
-  const assignment = db.get('shift_assignments').find((a) => a.employeeId === employeeId && a.status !== 'Inactive');
+export function shiftStartFor(employeeId, onDate = null) {
+  const assignment = db.get('shift_assignments').find(
+    (a) => a.employeeId === employeeId && a.status !== 'Inactive' && (!onDate || !a.effectiveFrom || onDate >= a.effectiveFrom)
+  );
   const shift = assignment ? db.get('shifts').find((s) => s.id === assignment.shiftId) : null;
   const settings = db.get('attendance_settings') || {};
   const start = parseMinutes(shift?.startTime || settings.workStartTime || '09:30 AM');
   const grace = parseInt(shift?.gracePeriod ?? settings.gracePeriodMinutes ?? 15, 10) || 0;
   return { start, grace };
+}
+
+/* Re-evaluates Present/Late and lateBy for an employee's existing punched attendance from fromDate onwards. */
+export function recalculateAttendanceForEmployee(employeeId, fromDate = '0000-00-00') {
+  const attendanceList = db.get('attendance');
+  let changed = false;
+  const next = attendanceList.map((a) => {
+    if (a.employeeId !== employeeId) return a;
+    if (fromDate && a.date < fromDate) return a;
+    if (!a.checkIn || a.checkIn === '-' || a.status === 'On Leave' || a.status === 'Absent' || a.regularized) return a;
+    const inMins = parseMinutes(a.checkIn);
+    if (inMins === null) return a;
+    const { start, grace } = shiftStartFor(employeeId, a.date);
+    if (start === null) return a;
+    const lateMins = inMins - start;
+    const isLate = lateMins > grace;
+    const nextStatus = isLate ? 'Late' : 'Present';
+    const nextLateBy = isLate ? lateText(lateMins) : '-';
+    if (a.status !== nextStatus || a.lateBy !== nextLateBy) {
+      changed = true;
+      return { ...a, status: nextStatus, lateBy: nextLateBy };
+    }
+    return a;
+  });
+  if (changed) db.set('attendance', next);
+  return changed;
 }
 
 function lateText(mins) {
@@ -161,7 +189,7 @@ export const attendanceController = {
         }
 
         // Late = after the shift start plus its grace; the late-by time counts from the shift start.
-        const { start, grace } = shiftStartFor(employeeId);
+        const { start, grace } = shiftStartFor(employeeId, today);
         const lateMins = parseMinutes(time) - start;
         const isLate = lateMins > grace;
         const fresh = {

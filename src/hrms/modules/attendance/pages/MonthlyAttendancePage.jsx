@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Download, ChevronLeft, ChevronRight, Search, Building2, UserCheck, CalendarOff, Clock } from 'lucide-react';
 import { PageHeader } from '@/components/common/PageHeader';
@@ -15,6 +15,8 @@ import { downloadCsv } from '../../../../shared/utils/exportCsv';
 import { todayIso } from '@/modules/attendance/utils/punch';
 import { weeklyOffFor } from '@/modules/attendance/utils/weeklyOff';
 import { NATIONAL_HOLIDAYS_2026 } from '@/modules/leave/utils/workingDays';
+import { attendanceService } from '@/modules/attendance/services/attendance.service';
+import { shiftService } from '@/modules/shifts/services/shift.service';
 
 const CELL = {
     P: { title: 'Present', bg: 'bg-emerald-50 text-emerald-700 font-semibold dark:bg-emerald-950/70 dark:text-emerald-300' },
@@ -45,6 +47,14 @@ export const MonthlyAttendancePage = () => {
     const [searchQuery, setSearchQuery] = useState('');
 
     const [year, month] = monthKey.split('-').map(Number);
+    const [syncTick, setSyncTick] = useState(0);
+
+    useEffect(() => {
+        Promise.all([
+            attendanceService.getAttendance().catch(() => null),
+            shiftService.getAssignments().catch(() => null),
+        ]).then(() => setSyncTick((t) => t + 1));
+    }, []);
     const monthLabel = new Date(year, month - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
     const days = Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => i + 1);
     const shiftMonth = (delta) => {
@@ -74,9 +84,10 @@ export const MonthlyAttendancePage = () => {
         return filteredEmployees.map((emp) => {
             const offDays = weeklyOffFor(emp.employeeId);
             const mine = new Map(attendance.filter((a) => a.employeeId === emp.employeeId).map((a) => [a.date, a]));
-            const cells = days.map((day) => {
+            const dayRecords = days.map((day) => mine.get(`${monthKey}-${pad(day)}`) || null);
+            const cells = days.map((day, idx) => {
                 const iso = `${monthKey}-${pad(day)}`;
-                const rec = mine.get(iso);
+                const rec = dayRecords[idx];
                 if (rec && STATUS_CODE[rec.status]) return STATUS_CODE[rec.status];
                 if (iso > today) return '-';
                 if (NATIONAL_HOLIDAYS_2026.includes(iso) || companyHolidays.includes(iso)) return 'H';
@@ -84,9 +95,9 @@ export const MonthlyAttendancePage = () => {
                 return '-';
             });
             const count = (code) => cells.filter((c) => c === code).length;
-            return { emp, cells, present: count('P') + count('L'), late: count('L'), absent: count('A'), leave: count('LV'), off: count('WO') };
+            return { emp, cells, dayRecords, present: count('P') + count('L'), late: count('L'), absent: count('A'), leave: count('LV'), off: count('WO') };
         });
-    }, [filteredEmployees, monthKey, days, today, year, month]);
+    }, [filteredEmployees, monthKey, days, today, year, month, syncTick]);
     const mine = isEmp ? rows[0] : null;
 
     const exportMonth = () => downloadCsv(`Attendance_${monthKey}.csv`, [
@@ -179,7 +190,7 @@ export const MonthlyAttendancePage = () => {
                 <th className="sticky left-0 z-20 bg-slate-100 dark:bg-[#111821] py-3 px-3 text-left font-bold text-slate-800 dark:text-slate-100 min-w-[220px] border-r border-slate-200 dark:border-[#253344]">
                   Staff Member
                 </th>
-                {days.map((d) => (<th key={d} className="p-1.5 min-w-[32px] font-mono text-[11px] font-semibold border-r border-slate-200 dark:border-[#253344]">
+                {days.map((d) => (<th key={d} className="p-1.5 min-w-[44px] font-mono text-[11px] font-semibold border-r border-slate-200 dark:border-[#253344]">
                     {d}
                   </th>))}
                 <th className="py-3 px-2 font-bold text-emerald-800 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/20">P</th>
@@ -202,11 +213,22 @@ export const MonthlyAttendancePage = () => {
                         </span>
                       </div>
                     </td>
-                    {r.cells.map((code, i) => (<td key={days[i]} className="p-1 border-r border-slate-100 dark:border-[#253344]">
-                        <span className={`inline-block min-w-6 h-6 leading-6 px-0.5 rounded text-[10px] ${CELL[code].bg}`} title={CELL[code].title}>
-                          {code}
-                        </span>
-                      </td>))}
+                    {r.cells.map((code, i) => {
+                        const rec = r.dayRecords?.[i];
+                        const hasIn = rec?.checkIn && rec.checkIn !== '-';
+                        const shortIn = hasIn ? rec.checkIn.replace(/\s*(AM|PM)/i, '') : '';
+                        const tooltip = hasIn
+                            ? `${CELL[code].title} • In: ${rec.checkIn}${rec.checkOut && rec.checkOut !== '-' ? ` | Out: ${rec.checkOut}` : ''}${rec.lateBy && rec.lateBy !== '-' ? ` | Late: ${rec.lateBy}` : ''}`
+                            : CELL[code].title;
+                        return (<td key={days[i]} className="p-1 border-r border-slate-100 dark:border-[#253344]">
+                          <span className={`inline-block min-w-6 h-5 leading-5 px-1 rounded text-[10px] ${CELL[code].bg}`} title={tooltip}>
+                            {code}
+                          </span>
+                          {shortIn && (<span className="block text-[9px] font-mono leading-tight text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums" title={tooltip}>
+                              {shortIn}
+                            </span>)}
+                        </td>);
+                    })}
                     <td className="font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50/30 dark:bg-emerald-950/20 tabular-nums">{r.present}</td>
                     <td className="font-bold text-rose-700 dark:text-rose-400 bg-rose-50/30 dark:bg-rose-950/20 tabular-nums">{r.absent}</td>
                     <td className="font-bold text-purple-700 dark:text-purple-400 bg-purple-50/30 dark:bg-purple-950/20 tabular-nums">{r.leave}</td>

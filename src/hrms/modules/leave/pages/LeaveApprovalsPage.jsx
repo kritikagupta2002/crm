@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, X, ArrowLeft, Filter, RotateCcw, AlertCircle, Edit3 } from 'lucide-react';
+import { Check, X, Eye, ArrowLeft, Filter, RotateCcw, AlertCircle, Edit3 } from 'lucide-react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable } from '@/components/common/DataTable';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -28,6 +28,7 @@ export const LeaveApprovalsPage = () => {
     const [reviewMode, setReviewMode] = useState('Full');
     const [approvedDaysInput, setApprovedDaysInput] = useState(1);
     const [comment, setComment] = useState('');
+    const [viewingReq, setViewingReq] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const loadData = async () => {
         const data = await leaveService.getRequests();
@@ -175,6 +176,16 @@ export const LeaveApprovalsPage = () => {
             render: (r) => <StatusBadge status={r.status} size="sm"/>,
         },
         {
+            key: 'pendingWith',
+            header: 'Pending With / Reviewer',
+            className: 'whitespace-nowrap',
+            render: (r) => (r.status === 'Pending' ? (<span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60 text-xs font-medium whitespace-nowrap">
+            Pending with {r.pendingWith || 'Dharmendra Goyal (Executive Director)'}
+          </span>) : (<span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+            {r.approverName || (r.status === 'Cancelled' ? 'Withdrawn' : '—')}
+          </span>)),
+        },
+        {
             key: 'actions',
             header: 'Actions',
             className: 'text-right whitespace-nowrap',
@@ -254,6 +265,7 @@ export const LeaveApprovalsPage = () => {
             { value: 'Earned', label: 'Earned Leave (EL)' },
             { value: 'Compensatory', label: 'Compensatory Off (CO)' },
             { value: 'Field', label: 'Field Duty Leave (FDL)' },
+            { value: 'Leave Without Pay', label: 'Leave Without Pay (LWP)' },
             { value: 'Maternity', label: 'Maternity Leave (ML)' },
         ]} value={selectedType} onChange={(e) => setSelectedType(e.target.value)}/>
         </div>
@@ -286,7 +298,47 @@ export const LeaveApprovalsPage = () => {
         </span>
       </div>
 
-      <DataTable compact={true} columns={columns} data={filteredRequests} keyField="id" searchPlaceholder="Search applicants..." searchFields={['employeeName', 'employeeId', 'leaveType']}/>
+      <DataTable compact={true} columns={columns} data={filteredRequests} keyField="id" onRowClick={(r) => setViewingReq(r)} searchPlaceholder="Search applicants..." searchFields={['employeeName', 'employeeId', 'leaveType', 'reason']}/>
+
+      {/* Full Leave Application Message Modal */}
+      <Modal isOpen={!!viewingReq} onClose={() => setViewingReq(null)} title="Leave Application Details" description={viewingReq ? `${viewingReq.employeeName} (${viewingReq.employeeId}) • ${viewingReq.leaveType}` : ''} footer={<Button variant="outline" size="sm" onClick={() => setViewingReq(null)}>Close</Button>}>
+        {viewingReq && (<div className="space-y-4 text-xs">
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div>
+                <span className="text-slate-500 block">Duration</span>
+                <strong className="text-slate-900 dark:text-white">{viewingReq.startDate} to {viewingReq.endDate}</strong>
+              </div>
+              <div>
+                <span className="text-slate-500 block">Requested Days</span>
+                <strong className="text-slate-900 dark:text-white">{viewingReq.requestedDays || viewingReq.days || 1} day(s)</strong>
+              </div>
+              <div>
+                <span className="text-slate-500 block">Status</span>
+                <div className="mt-0.5"><StatusBadge status={viewingReq.status} size="sm"/></div>
+              </div>
+              <div>
+                <span className="text-slate-500 block">{viewingReq.status === 'Pending' ? 'Pending With' : 'Reviewed By'}</span>
+                <strong className="text-slate-900 dark:text-white">
+                  {viewingReq.status === 'Pending'
+                    ? (viewingReq.pendingWith || 'Dharmendra Goyal (Executive Director)')
+                    : (viewingReq.approverName || (viewingReq.status === 'Cancelled' ? 'Withdrawn' : '—'))}
+                </strong>
+              </div>
+            </div>
+            <div>
+              <span className="text-slate-500 font-semibold block mb-1">Full Leave Message / Reason</span>
+              <div className="p-3 rounded-xl bg-white dark:bg-[#16202C] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+                {viewingReq.reason || '—'}
+              </div>
+            </div>
+            {viewingReq.approverComment && (<div>
+                <span className="text-slate-500 font-semibold block mb-1">Reviewer Remarks</span>
+                <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+                  {viewingReq.approverComment}
+                </div>
+              </div>)}
+          </div>)}
+      </Modal>
 
       {/* Review & Adjudication Modal */}
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Adjudicate Leave Request" description={`Make approval, partial approval, or rejection decision for ${selectedReq?.employeeName}.`} footer={<>

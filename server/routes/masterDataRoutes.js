@@ -5,6 +5,7 @@ import { collectionRouter, required, unique, ValidationError, TIME, DATE } from 
 import { can, canAny } from '../config/permissions.js';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import { audit } from '../services/audit.js';
+import { recalculateAttendanceForEmployee } from '../controllers/attendanceController.js';
 
 const employeeOf = (employeeId) => db.get('employees').find((e) => e.employeeId === employeeId);
 
@@ -136,6 +137,7 @@ shiftAssignmentsRouter.post('/', authenticate, requirePermission('shifts.manage'
     };
     db.set('shift_assignments', existing ? list.map((a) => (a.id === existing.id ? record : a)) : [record, ...list]);
     recountShifts();
+    recalculateAttendanceForEmployee(employeeId, record.effectiveFrom);
     audit(req, existing ? 'update' : 'create', 'shift_assignments', record.id, `${record.employeeName} assigned to ${shift.name}`);
     res.json({ success: true, data: record });
   } catch (err) {

@@ -4,7 +4,7 @@ export const INITIAL_SHIFTS = [
         name: 'General Corporate Shift (HQ)',
         code: 'HQ-GEN',
         startTime: '09:30 AM',
-        endTime: '06:00 PM',
+        endTime: '06:30 PM',
         breakDuration: '45 mins',
         gracePeriod: '15 mins',
         weeklyOff: 'Saturday & Sunday',

@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Filter, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Eye, Filter, RotateCcw } from 'lucide-react';
 import { PageHeader } from '@/components/common/PageHeader';
 import { DataTable } from '@/components/common/DataTable';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Button } from '@/components/common/Button';
 import { Select } from '@/components/common/Select';
+import { Modal } from '@/components/common/Modal';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRole } from '@/contexts/RoleContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -24,6 +25,7 @@ export const LeaveRequestsPage = () => {
     const [selectedType, setSelectedType] = useState('all');
     const [selectedDept, setSelectedDept] = useState('all');
     const [selectedProject, setSelectedProject] = useState('all');
+    const [viewingRequest, setViewingRequest] = useState(null);
     const loadData = async () => {
         const data = await leaveService.getRequests();
         setRequests(data);
@@ -117,11 +119,13 @@ export const LeaveRequestsPage = () => {
         },
         {
             key: 'approverName',
-            header: 'Reviewer',
+            header: 'Reviewer / Pending With',
             className: 'whitespace-nowrap',
-            render: (r) => (<span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
-          {r.approverName || 'Pending Review'}
-        </span>),
+            render: (r) => (r.status === 'Pending' ? (<span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60 text-xs font-medium whitespace-nowrap">
+            Pending with {r.pendingWith || 'Dharmendra Goyal (Executive Director)'}
+          </span>) : (<span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+            {r.approverName || (r.status === 'Cancelled' ? 'Withdrawn' : '—')}
+          </span>)),
         },
         {
             key: 'approverComment',
@@ -137,11 +141,14 @@ export const LeaveRequestsPage = () => {
             render: (r) => {
                 // Only the person who applied withdraws their own request.
                 const canCancel = r.employeeId === empId && (r.status === 'Pending' || r.status === 'Approved' || r.status === 'Partially Approved');
-                if (!canCancel)
-                    return <span className="text-slate-400 text-xs">-</span>;
-                return (<Button variant="ghost" size="sm" onClick={() => handleCancelRequest(r)} className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold">
-            Withdraw
-          </Button>);
+                return (<div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+            <Button variant="ghost" size="sm" onClick={() => setViewingRequest(r)} leftIcon={<Eye className="w-3.5 h-3.5"/>} className="text-slate-600 dark:text-slate-300 text-xs">
+              View
+            </Button>
+            {canCancel && (<Button variant="ghost" size="sm" onClick={() => handleCancelRequest(r)} className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold">
+                Withdraw
+              </Button>)}
+          </div>);
             },
         },
     ];
@@ -222,11 +229,13 @@ export const LeaveRequestsPage = () => {
         },
         {
             key: 'approverName',
-            header: 'Reviewer',
+            header: 'Reviewer / Pending With',
             className: 'whitespace-nowrap',
-            render: (r) => (<span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
-          {r.approverName || 'Pending'}
-        </span>),
+            render: (r) => (r.status === 'Pending' ? (<span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60 text-xs font-medium whitespace-nowrap">
+            Pending with {r.pendingWith || 'Dharmendra Goyal (Executive Director)'}
+          </span>) : (<span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+            {r.approverName || (r.status === 'Cancelled' ? 'Withdrawn' : '—')}
+          </span>)),
         },
         {
             key: 'actions',
@@ -235,11 +244,14 @@ export const LeaveRequestsPage = () => {
             render: (r) => {
                 // Only the person who applied withdraws their own request.
                 const canCancel = r.employeeId === empId && (r.status === 'Pending' || r.status === 'Approved' || r.status === 'Partially Approved');
-                if (!canCancel)
-                    return <span className="text-slate-400 text-xs">-</span>;
-                return (<Button variant="ghost" size="sm" onClick={() => handleCancelRequest(r)} className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold">
-            Withdraw
-          </Button>);
+                return (<div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+            <Button variant="ghost" size="sm" onClick={() => setViewingRequest(r)} leftIcon={<Eye className="w-3.5 h-3.5"/>} className="text-slate-600 dark:text-slate-300 text-xs">
+              View
+            </Button>
+            {canCancel && (<Button variant="ghost" size="sm" onClick={() => handleCancelRequest(r)} className="text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold">
+                Withdraw
+              </Button>)}
+          </div>);
             },
         },
     ];
@@ -284,6 +296,7 @@ export const LeaveRequestsPage = () => {
             { value: 'Earned', label: 'Earned Leave (EL)' },
             { value: 'Compensatory', label: 'Compensatory Off (CO)' },
             { value: 'Field', label: 'Field Duty Leave (FDL)' },
+            { value: 'Leave Without Pay', label: 'Leave Without Pay (LWP)' },
             { value: 'Maternity', label: 'Maternity Leave (ML)' },
         ]} value={selectedType} onChange={(e) => setSelectedType(e.target.value)}/>
         </div>
@@ -317,6 +330,52 @@ export const LeaveRequestsPage = () => {
         </span>
       </div>
 
-      <DataTable compact={true} columns={isEmployee ? employeeColumns : hrColumns} data={filteredRequests} keyField="id" searchPlaceholder={isEmployee ? 'Search my requests...' : 'Search by staff name or ID...'} searchFields={['employeeName', 'employeeId', 'leaveType']}/>
+      <DataTable compact={true} columns={isEmployee ? employeeColumns : hrColumns} data={filteredRequests} keyField="id" onRowClick={(r) => setViewingRequest(r)} searchPlaceholder={isEmployee ? 'Search my requests...' : 'Search by staff name or ID...'} searchFields={['employeeName', 'employeeId', 'leaveType', 'reason']}/>
+
+      {/* Full Leave Application Message & Details Modal */}
+      <Modal isOpen={!!viewingRequest} onClose={() => setViewingRequest(null)} title="Leave Application Details" description={viewingRequest ? `${viewingRequest.employeeName} (${viewingRequest.employeeId}) • ${viewingRequest.leaveType}` : ''} footer={<Button variant="outline" size="sm" onClick={() => setViewingRequest(null)}>Close</Button>}>
+        {viewingRequest && (<div className="space-y-4 text-xs">
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <div>
+                <span className="text-slate-500 block">Duration</span>
+                <strong className="text-slate-900 dark:text-white">{viewingRequest.startDate} to {viewingRequest.endDate}</strong>
+              </div>
+              <div>
+                <span className="text-slate-500 block">Requested Days</span>
+                <strong className="text-slate-900 dark:text-white">{viewingRequest.requestedDays || viewingRequest.days || 1} day(s)</strong>
+              </div>
+              <div>
+                <span className="text-slate-500 block">Status</span>
+                <div className="mt-0.5"><StatusBadge status={viewingRequest.status} size="sm"/></div>
+              </div>
+              <div>
+                <span className="text-slate-500 block">{viewingRequest.status === 'Pending' ? 'Pending With' : 'Reviewed By'}</span>
+                <strong className="text-slate-900 dark:text-white">
+                  {viewingRequest.status === 'Pending'
+                    ? (viewingRequest.pendingWith || 'Dharmendra Goyal (Executive Director)')
+                    : (viewingRequest.approverName || (viewingRequest.status === 'Cancelled' ? 'Withdrawn' : '—'))}
+                </strong>
+              </div>
+              {viewingRequest.contactDuringLeave && (<div className="col-span-2">
+                  <span className="text-slate-500 block">Emergency Contact During Leave</span>
+                  <strong className="text-slate-900 dark:text-white font-mono">{viewingRequest.contactDuringLeave}</strong>
+                </div>)}
+            </div>
+
+            <div>
+              <span className="text-slate-500 font-semibold block mb-1">Full Leave Message / Reason</span>
+              <div className="p-3 rounded-xl bg-white dark:bg-[#16202C] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+                {viewingRequest.reason || '—'}
+              </div>
+            </div>
+
+            {viewingRequest.approverComment && (<div>
+                <span className="text-slate-500 font-semibold block mb-1">Reviewer Remarks</span>
+                <div className="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+                  {viewingRequest.approverComment}
+                </div>
+              </div>)}
+          </div>)}
+      </Modal>
     </div>);
 };

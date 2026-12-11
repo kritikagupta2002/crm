@@ -134,11 +134,13 @@ export const LeaveHistoryPage = () => {
         },
         {
             key: 'approverName',
-            header: 'Actioned By',
+            header: 'Actioned By / Pending With',
             className: 'whitespace-nowrap',
-            render: (r) => (<span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
-          {r.approverName || 'Pending'}
-        </span>),
+            render: (r) => (r.status === 'Pending' ? (<span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60 text-xs font-medium whitespace-nowrap">
+            Pending with {r.pendingWith || 'Dharmendra Goyal (Executive Director)'}
+          </span>) : (<span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+            {r.approverName || (r.status === 'Cancelled' ? 'Withdrawn' : '—')}
+          </span>)),
         },
         {
             key: 'approverComment',
@@ -220,9 +222,11 @@ export const LeaveHistoryPage = () => {
         },
         {
             key: 'approverName',
-            header: 'Actioned By',
+            header: 'Actioned By / Pending With',
             className: 'whitespace-nowrap',
-            render: (r) => (<span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">{r.approverName || 'Pending'}</span>),
+            render: (r) => (r.status === 'Pending' ? (<span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/60 text-xs font-medium whitespace-nowrap">
+            Pending with {r.pendingWith || 'Dharmendra Goyal (Executive Director)'}
+          </span>) : (<span className="text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">{r.approverName || (r.status === 'Cancelled' ? 'Withdrawn' : '—')}</span>)),
         },
         {
             key: 'actions',
@@ -300,6 +304,7 @@ export const LeaveHistoryPage = () => {
             { value: 'Earned', label: 'Earned Leave (EL)' },
             { value: 'Compensatory', label: 'Compensatory Off (CO)' },
             { value: 'Field', label: 'Field Duty Leave (FDL)' },
+            { value: 'Leave Without Pay', label: 'Leave Without Pay (LWP)' },
             { value: 'Maternity', label: 'Maternity Leave (ML)' },
         ]} value={selectedType} onChange={(e) => setSelectedType(e.target.value)}/>
         </div>

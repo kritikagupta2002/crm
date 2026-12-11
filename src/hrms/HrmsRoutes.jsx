@@ -39,6 +39,7 @@ const LeaveRequestsPage = lazy(() => import('@/modules/leave/pages/LeaveRequests
 const LeaveApprovalsPage = lazy(() => import('@/modules/leave/pages/LeaveApprovalsPage').then((m) => ({ default: m.LeaveApprovalsPage })));
 const LeaveBalancePage = lazy(() => import('@/modules/leave/pages/LeaveBalancePage').then((m) => ({ default: m.LeaveBalancePage })));
 const LeaveHistoryPage = lazy(() => import('@/modules/leave/pages/LeaveHistoryPage').then((m) => ({ default: m.LeaveHistoryPage })));
+const CompOffCreditPage = lazy(() => import('@/modules/leave/pages/CompOffCreditPage').then((m) => ({ default: m.CompOffCreditPage })));
 const LeaveTypesPage = lazy(() => import('@/modules/leave/pages/LeaveTypesPage').then((m) => ({ default: m.LeaveTypesPage })));
 const ShiftListPage = lazy(() => import('@/modules/shifts/pages/ShiftListPage').then((m) => ({ default: m.ShiftListPage })));
 const NewShiftPage = lazy(() => import('@/modules/shifts/pages/NewShiftPage').then((m) => ({ default: m.NewShiftPage })));
@@ -98,6 +99,7 @@ export const hrmsRoutes = (
     <Route path="hr/leave/balance" element={<LeaveBalancePage />} />
     <Route path="hr/leave/requests" element={<LeaveRequestsPage />} />
     <Route path="hr/leave/history" element={<LeaveHistoryPage />} />
+    <Route path="hr/leave/comp-off" element={<CompOffCreditPage />} />
     <Route element={<HrOnly />}>
       <Route path="hr/leave/approvals" element={<LeaveApprovalsPage />} />
       <Route path="hr/leave/types" element={<LeaveTypesPage />} />

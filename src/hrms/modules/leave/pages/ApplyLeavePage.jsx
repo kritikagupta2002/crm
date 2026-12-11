@@ -26,6 +26,7 @@ const applyLeaveSchema = z
         'Compensatory Off (CO)',
         'Field Duty Leave (FDL)',
         'Maternity / Paternity Leave',
+        'Leave Without Pay (LWP)',
     ]),
     startDate: z.string().min(1, 'Start date is required'),
     endDate: z.string().min(1, 'End date is required'),
@@ -140,8 +141,9 @@ export const ApplyLeavePage = () => {
         return availableToApply - calculatedDays;
     }, [availableToApply, calculatedDays]);
     // Specific policy & limit validation rules
+    const isUnpaidLeave = watchedLeaveType === 'Leave Without Pay (LWP)';
     const isInvertedDate = calculatedDays === -1;
-    const isOverQuota = calculatedDays > 0 && calculatedDays > availableToApply;
+    const isOverQuota = !isUnpaidLeave && calculatedDays > 0 && calculatedDays > availableToApply;
     // Overlap verification with existing pending/approved requests
     const overlappingRequest = useMemo(() => {
         if (calculatedDays <= 0)
@@ -223,7 +225,7 @@ export const ApplyLeavePage = () => {
             toast.error(err.message || 'Failed to submit application. Please check input parameters.', 'Error');
         }
     };
-    // Options for all 6 leave types with real availability
+    // Options for all 7 leave types with real availability
     const leaveTypeOptions = [
         'Casual Leave (CL)',
         'Sick Leave (SL)',
@@ -231,7 +233,14 @@ export const ApplyLeavePage = () => {
         'Compensatory Off (CO)',
         'Field Duty Leave (FDL)',
         'Maternity / Paternity Leave',
+        'Leave Without Pay (LWP)',
     ].map((lt) => {
+        if (lt === 'Leave Without Pay (LWP)') {
+            return {
+                value: lt,
+                label: 'Leave Without Pay (LWP) — (Unpaid leave · No quota limit)',
+            };
+        }
         const b = balances.find((bal) => bal.leaveType === lt);
         const ltPending = existingRequests
             .filter((r) => r.status === 'Pending' && r.leaveType === lt)

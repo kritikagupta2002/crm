@@ -13,7 +13,7 @@ export const INITIAL_COMPANY_SETTINGS = {
 };
 export const INITIAL_ATTENDANCE_SETTINGS = {
     workStartTime: '09:30 AM',
-    workEndTime: '06:00 PM',
+    workEndTime: '06:30 PM',
     gracePeriodMinutes: 15,
     halfDayThresholdHours: 4.5,
     fullDayMinimumHours: 8.0,

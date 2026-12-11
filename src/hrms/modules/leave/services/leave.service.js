@@ -146,4 +146,16 @@ export const leaveService = {
         await leaveService.getLeaveTypes().catch(() => null);
         return res.data;
     },
+    getCompOffCredits: async () => {
+        const res = await api.get('/leaves/comp-off');
+        return Array.isArray(res?.data) ? res.data : [];
+    },
+    requestCompOffCredit: async (payload) => {
+        const res = await api.post('/leaves/comp-off', payload);
+        return res.data;
+    },
+    reviewCompOffCredit: async (id, status, reviewerNote) => {
+        const res = await api.put(`/leaves/comp-off/${encodeURIComponent(id)}/review`, { status, reviewerNote });
+        return res.data;
+    },
 };

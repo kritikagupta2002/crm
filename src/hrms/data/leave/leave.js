@@ -12,5 +12,6 @@ export const INITIAL_LEAVE_TYPES = [
     { id: 'lt-4', name: 'Compensatory Off (CO)', code: 'CO', annualQuota: 8, carryForwardMax: 0, encashable: false, minNoticeDays: 2, applicableTo: 'Technical & Site Operations Staff', description: 'Earned by working on weekend shifts, site emergencies or government holidays.' },
     { id: 'lt-5', name: 'Field Duty Leave (FDL)', code: 'FDL', annualQuota: 15, carryForwardMax: 5, encashable: false, minNoticeDays: 3, applicableTo: 'Exploration Geologists & Drone Survey Crews', description: 'Rest and recuperation (R&R) granted following extended continuous camp tours.' },
     { id: 'lt-6', name: 'Maternity / Paternity Leave', code: 'ML', annualQuota: 180, carryForwardMax: 0, encashable: false, minNoticeDays: 30, applicableTo: 'Eligible Female / Male Employees', description: 'Statutory 26 weeks paid maternity leave under Indian Maternity Benefit Act.' },
+    { id: 'lt-7', name: 'Leave Without Pay (LWP)', code: 'LWP', annualQuota: 365, carryForwardMax: 0, encashable: false, minNoticeDays: 0, unpaid: true, applicableTo: 'All Employees', description: 'Unpaid leave when paid leave balances are exhausted or for extended personal absence.' },
 ];
 export const INITIAL_LEAVE_REQUESTS = [];

@@ -57,7 +57,7 @@ export function PunchPanel({ title = "Today's attendance" }) {
         const assignment = storage.getShiftAssignments().find((a) => a.employeeId === employeeId && a.status !== 'Inactive');
         const s = storage.getShifts().find((x) => x.id === assignment?.shiftId);
         const settings = storage.getAttendanceSettings();
-        return { name: s?.name || 'General shift', start: s?.startTime || settings.workStartTime || '09:30 AM', end: s?.endTime || settings.workEndTime || '06:00 PM' };
+        return { name: s?.name || 'General shift', start: s?.startTime || settings.workStartTime || '09:30 AM', end: s?.endTime || settings.workEndTime || '06:30 PM' };
     }, [employeeId]);
 
     const punchedIn = Boolean(record?.checkIn && record.checkIn !== '-');
