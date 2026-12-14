@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   CalendarClock,
   CalendarDays,
+  CalendarPlus,
   ClipboardCheck,
   ClipboardList,
   Clock,
@@ -57,6 +58,7 @@ export const NAV_GROUPS = [
     items: [
       { label: 'Leave Overview', path: '/hr/leave', icon: CalendarDays, end: true },
       { label: 'Apply for Leave', path: '/hr/leave/apply', icon: PlusCircle },
+      { label: 'C-Off Credit', path: '/hr/leave/comp-off', icon: CalendarPlus },
       { label: 'Leave Requests', path: '/hr/leave/requests', icon: ClipboardList },
       { label: 'Leave Approvals', path: '/hr/leave/approvals', icon: ShieldCheck, badge: 'leavesPending' },
       { label: 'Leave Types', path: '/hr/leave/types', icon: Tags },

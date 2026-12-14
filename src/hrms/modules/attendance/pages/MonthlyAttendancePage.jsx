@@ -19,6 +19,7 @@ import { Modal } from '@/components/common/Modal';
 import { useToast } from '@/contexts/ToastContext';
 import { useAccess } from '../../../../core/permissions/crm';
 import { attendanceService } from '@/modules/attendance/services/attendance.service';
+import { shiftService } from '@/modules/shifts/services/shift.service';
 import { SkeletonTableRows } from '@/components/common/Skeleton';
 
 const CELL = {
@@ -57,6 +58,14 @@ export const MonthlyAttendancePage = () => {
     const [searchQuery, setSearchQuery] = useState('');
 
     const [year, month] = monthKey.split('-').map(Number);
+    const [syncTick, setSyncTick] = useState(0);
+
+    useEffect(() => {
+        Promise.all([
+            attendanceService.getAttendance().catch(() => null),
+            shiftService.getAssignments().catch(() => null),
+        ]).then(() => setSyncTick((t) => t + 1));
+    }, []);
     const monthLabel = new Date(year, month - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
     const days = Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => i + 1);
     // Future months can be opened too, to see upcoming Sundays and holidays.
@@ -149,8 +158,9 @@ export const MonthlyAttendancePage = () => {
         return filteredEmployees.map((emp) => {
             const offDays = weeklyOffFor(emp.employeeId);
             const mine = new Map(monthRecords.filter((a) => a.employeeId === emp.employeeId).map((a) => [a.date, a]));
-            const cells = dayInfo.map((d) => {
-                const rec = mine.get(d.iso);
+            const dayRecords = dayInfo.map((d) => mine.get(d.iso) || null);
+            const cells = dayInfo.map((d, idx) => {
+                const rec = dayRecords[idx];
                 if (rec && STATUS_CODE[rec.status]) return STATUS_CODE[rec.status];
                 // Marked days and Sundays show on every date, past or upcoming.
                 if (d.holiday) return 'H';
@@ -160,7 +170,7 @@ export const MonthlyAttendancePage = () => {
                 return '-';
             });
             const count = (code) => cells.filter((c) => c === code).length;
-            return { emp, cells, present: count('P') + count('L'), late: count('L'), absent: count('A'), leave: count('LV'), off: count('WO') + count('SU') };
+            return { emp, cells, dayRecords, present: count('P') + count('L'), late: count('L'), absent: count('A'), leave: count('LV'), off: count('WO') + count('SU') };
         });
     }, [filteredEmployees, monthKey, dayInfo, attendance]);
     const mine = isEmp ? rows[0] : null;
@@ -267,7 +277,7 @@ export const MonthlyAttendancePage = () => {
                 <th className="sticky left-0 z-20 bg-slate-100 dark:bg-[#111821] py-3 px-3 text-left font-bold text-slate-800 dark:text-slate-100 min-w-[220px] border-r border-slate-200 dark:border-[#253344]">
                   Staff Member
                 </th>
-                {dayInfo.map((d) => (<th key={d.day} title={columnTitle(d) || undefined} className={`p-0 min-w-[32px] font-mono text-[11px] font-semibold border-r border-slate-200 dark:border-[#253344] ${columnClass(d)} ${d.iso === today ? 'att-col-today' : ''}`}>
+                {dayInfo.map((d) => (<th key={d.day} title={columnTitle(d) || undefined} className={`p-0 min-w-[44px] font-mono text-[11px] font-semibold border-r border-slate-200 dark:border-[#253344] ${columnClass(d)} ${d.iso === today ? 'att-col-today' : ''}`}>
                     {canMark ? (<button type="button" className="att-day-btn" onClick={() => openMark(d)} aria-label={`${d.label}: mark as holiday or half day`}>
                         <span className="att-day-name">{WEEKDAY[d.weekday]}</span>
                         {d.day}
@@ -296,11 +306,23 @@ export const MonthlyAttendancePage = () => {
                         </span>
                       </div>
                     </td>
-                    {r.cells.map((code, i) => (<td key={days[i]} className={`p-1 border-r border-slate-100 dark:border-[#253344] ${dayInfo[i].holiday ? 'att-td-holiday' : dayInfo[i].halfDay ? 'att-td-halfday' : dayInfo[i].isSunday ? 'att-td-sunday' : ''}`}>
-                        <span className={`inline-block min-w-6 h-6 leading-6 px-0.5 rounded text-[10px] ${CELL[code].bg}`} title={code === 'H' ? `Holiday: ${dayInfo[i].holiday}` : code === 'HD' ? `Half day: ${dayInfo[i].halfDay}` : dayInfo[i].halfDay ? `${CELL[code].title} (half day: ${dayInfo[i].halfDay})` : CELL[code].title}>
-                          {code}
-                        </span>
-                      </td>))}
+                    {r.cells.map((code, i) => {
+                        const rec = r.dayRecords?.[i];
+                        const hasIn = rec?.checkIn && rec.checkIn !== '-';
+                        const shortIn = hasIn ? rec.checkIn.replace(/\s*(AM|PM)/i, '') : '';
+                        const baseTitle = code === 'H' ? `Holiday: ${dayInfo[i].holiday}` : code === 'HD' ? `Half day: ${dayInfo[i].halfDay}` : dayInfo[i].halfDay ? `${CELL[code].title} (half day: ${dayInfo[i].halfDay})` : CELL[code].title;
+                        const tooltip = hasIn
+                            ? `${baseTitle} • In: ${rec.checkIn}${rec.checkOut && rec.checkOut !== '-' ? ` | Out: ${rec.checkOut}` : ''}${rec.lateBy && rec.lateBy !== '-' ? ` | Late: ${rec.lateBy}` : ''}`
+                            : baseTitle;
+                        return (<td key={days[i]} className={`p-1 border-r border-slate-100 dark:border-[#253344] ${dayInfo[i].holiday ? 'att-td-holiday' : dayInfo[i].halfDay ? 'att-td-halfday' : dayInfo[i].isSunday ? 'att-td-sunday' : ''}`}>
+                          <span className={`inline-block min-w-6 h-5 leading-5 px-1 rounded text-[10px] ${CELL[code].bg}`} title={tooltip}>
+                            {code}
+                          </span>
+                          {shortIn && (<span className="block text-[9px] font-mono leading-tight text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums" title={tooltip}>
+                              {shortIn}
+                            </span>)}
+                        </td>);
+                    })}
                     <td className="font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50/30 dark:bg-emerald-950/20 tabular-nums">{r.present}</td>
                     <td className="font-bold text-rose-700 dark:text-rose-400 bg-rose-50/30 dark:bg-rose-950/20 tabular-nums">{r.absent}</td>
                     <td className="font-bold text-purple-700 dark:text-purple-400 bg-purple-50/30 dark:bg-purple-950/20 tabular-nums">{r.leave}</td>

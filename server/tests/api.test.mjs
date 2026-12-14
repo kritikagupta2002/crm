@@ -131,7 +131,7 @@ test('custom access: attendance-only account cannot apply for leave', async () =
 test('leave balances come from the 31 Oct 2026 sheet and are enforced', async () => {
   const bal = (await call('GET', '/leaves/balances/BGS%2F04', 'emp')).body.data.balances;
   const byCode = Object.fromEntries(bal.map((b) => [b.code, b]));
-  assert.deepEqual(Object.keys(byCode).sort(), ['CL', 'PL', 'SL']);
+  assert.deepEqual(Object.keys(byCode).sort(), ['CL', 'CO', 'LWP', 'PL', 'SL']);
   assert.equal(byCode.CL.opening, 1);
   assert.equal(byCode.PL.opening, 2);
   assert.equal(byCode.SL.opening, 0);
@@ -152,7 +152,7 @@ test('leave counts only working days and approval skips the weekly off', async (
   assert.deepEqual(att, ['2026-11-14', '2026-11-16']);
   const pl = (await call('GET', '/leaves/balances/BGS%2F04', 'emp')).body.data.balances.find((b) => b.code === 'PL');
   assert.equal(pl.used, 2);
-  assert.equal(pl.available, 0);
+  assert.equal(pl.available, pl.opening + pl.accrued - 2);
 });
 
 test('regularization: forgot punch in / punch out, approved into the register', async () => {

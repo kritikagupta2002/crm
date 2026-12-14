@@ -29,6 +29,7 @@ const ROUTE_RULES = [
   { prefix: '/hr/shifts/assignments', any: ['shifts.manage'] },
   { prefix: '/hr/leave', any: LEAVE_ANY },
   { prefix: '/hr/leave/apply', any: ['leave.apply'] },
+  { prefix: '/hr/leave/comp-off', any: LEAVE_ANY },
   { prefix: '/hr/leave/approvals', any: ['leave.approve'] },
   { prefix: '/hr/leave/types', any: ['organization.manage'] },
   { prefix: '/hr/employees', any: ['employees.view_all'] },

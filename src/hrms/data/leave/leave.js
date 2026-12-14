@@ -11,6 +11,8 @@ export const INITIAL_LEAVE_TYPES = [
     { id: 'lt-1', name: 'Casual Leave (CL)', code: 'CL', monthlyAccrual: 0.5, annualQuota: 6, carryForwardMax: 0, encashable: false, minNoticeDays: 1, applicableTo: 'All Employees', description: 'Short personal matters, family events and emergencies. 0.5 day credited at every month end.' },
     { id: 'lt-2', name: 'Sick Leave (SL)', code: 'SL', monthlyAccrual: 0.5, annualQuota: 6, carryForwardMax: 0, encashable: false, minNoticeDays: 0, applicableTo: 'All Employees', description: 'Illness, medical recovery and doctor visits. 0.5 day credited at every month end.' },
     { id: 'lt-3', name: 'Privilege Leave (PL)', code: 'PL', monthlyAccrual: 1, annualQuota: 12, carryForwardMax: 0, encashable: true, minNoticeDays: 7, applicableTo: 'All Employees', description: 'Planned leave and vacations. 1 day credited at every month end.' },
+    { id: 'lt-4', name: 'Compensatory Off (CO)', code: 'CO', annualQuota: 0, carryForwardMax: 0, encashable: false, minNoticeDays: 0, applicableTo: 'All Employees', description: 'Earned by working on weekend shifts, site emergencies or government holidays via C-Off Credit.' },
+    { id: 'lt-7', name: 'Leave Without Pay (LWP)', code: 'LWP', annualQuota: 365, carryForwardMax: 0, encashable: false, minNoticeDays: 0, unpaid: true, applicableTo: 'All Employees', description: 'Unpaid leave when paid leave balances are exhausted or for extended personal absence.' },
 ];
 
 /* Leave remaining on 31/10/2026, from the HR sheet. Anyone not listed starts at zero. */

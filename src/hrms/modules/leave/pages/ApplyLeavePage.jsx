@@ -134,8 +134,9 @@ export const ApplyLeavePage = () => {
         return availableToApply - calculatedDays;
     }, [availableToApply, calculatedDays]);
     // Specific policy & limit validation rules
+    const isUnpaidLeave = watchedLeaveType === 'Leave Without Pay (LWP)';
     const isInvertedDate = calculatedDays === -1;
-    const isOverQuota = calculatedDays > 0 && calculatedDays > availableToApply;
+    const isOverQuota = !isUnpaidLeave && calculatedDays > 0 && calculatedDays > availableToApply;
     // Overlap verification with existing pending/approved requests
     const overlappingRequest = useMemo(() => {
         if (calculatedDays <= 0)
@@ -218,7 +219,19 @@ export const ApplyLeavePage = () => {
         }
     };
     // One option per leave type, with what is left to apply for (balance − pending requests)
-    const leaveTypeOptions = (balances.length ? balances.map((b) => b.leaveType) : ['Casual Leave (CL)', 'Sick Leave (SL)', 'Privilege Leave (PL)']).map((lt) => {
+    const baseLeaveTypes = balances.length
+        ? balances.map((b) => b.leaveType)
+        : ['Casual Leave (CL)', 'Sick Leave (SL)', 'Privilege Leave (PL)', 'Compensatory Off (CO)'];
+    const allLeaveTypes = baseLeaveTypes.includes('Leave Without Pay (LWP)')
+        ? baseLeaveTypes
+        : [...baseLeaveTypes, 'Leave Without Pay (LWP)'];
+    const leaveTypeOptions = allLeaveTypes.map((lt) => {
+        if (lt === 'Leave Without Pay (LWP)') {
+            return {
+                value: lt,
+                label: 'Leave Without Pay (LWP) — (Unpaid leave · No quota limit)',
+            };
+        }
         const b = balances.find((bal) => bal.leaveType === lt);
         const ltPending = existingRequests
             .filter((r) => r.status === 'Pending' && r.leaveType === lt)

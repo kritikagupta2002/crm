@@ -18,6 +18,16 @@ function notify(fields) {
   });
 }
 
+function pendingWithFor(emp) {
+  if (!emp) return 'Dharmendra Goyal (Executive Director)';
+  if (emp.employeeId === 'BGS/DIR-03') return 'Dr. Amit Kumar Bansal (Managing Director)';
+  const mgr = emp.employment?.managerName;
+  if (mgr && mgr !== 'Board of Directors' && mgr !== emp.name) {
+    return `${mgr} / Dharmendra Goyal`;
+  }
+  return 'Dharmendra Goyal (Executive Director)';
+}
+
 export const leaveController = {
   getTypes: async (req, res, next) => {
     try {
@@ -62,6 +72,15 @@ export const leaveController = {
       if (employeeId) {
         requests = requests.filter((r) => r.employeeId === employeeId);
       }
+
+      const employees = db.get('employees');
+      requests = requests.map((r) => {
+        if (r.status === 'Pending' && !r.pendingWith) {
+          const emp = employees.find((e) => e.employeeId === r.employeeId);
+          return { ...r, pendingWith: pendingWithFor(emp) };
+        }
+        return r;
+      });
 
       res.json({ success: true, count: requests.length, data: requests });
     } catch (err) {
@@ -119,6 +138,7 @@ export const leaveController = {
         reason: String(reason).trim().slice(0, 1000),
         contactDuringLeave: String(contactDuringLeave || '').slice(0, 200),
         status: 'Pending',
+        pendingWith: pendingWithFor(emp),
         appliedOn: today(),
         appliedAt: new Date().toISOString(),
       };
@@ -234,6 +254,108 @@ export const leaveController = {
         db.set('attendance', db.get('attendance').filter((a) => !(a.leaveId === item.id || (a.employeeId === item.employeeId && a.status === 'On Leave' && !a.checkIn?.match(/\d/) && a.date >= item.startDate && a.date <= item.endDate && !a.leaveId))));
       }
 
+      res.json({ success: true, data: updated });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  getCompOffCredits: async (req, res, next) => {
+    try {
+      const employeeId = scopedEmployeeId(req, req.query.employeeId, 'leave.view_all');
+      let list = db.get('comp_off_credits') || [];
+      if (employeeId) {
+        list = list.filter((c) => c.employeeId === employeeId);
+      }
+      res.json({ success: true, count: list.length, data: list });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  requestCompOffCredit: async (req, res, next) => {
+    try {
+      const { workedDate, days, reason } = req.body || {};
+      const employeeId = scopedEmployeeId(req, req.body?.employeeId, 'leave.approve') || req.user.employeeId;
+      const creditDays = Number(days) === 0.5 ? 0.5 : 1;
+      if (!employeeId || !DATE.test(String(workedDate || '')) || !String(reason || '').trim()) {
+        return res.status(400).json({ success: false, error: 'Worked date and reason are required.' });
+      }
+      if (workedDate > today()) {
+        return res.status(400).json({ success: false, error: 'C-Off credit can only be claimed for today or a past date.' });
+      }
+      const list = db.get('comp_off_credits') || [];
+      const duplicate = list.find(
+        (c) => c.employeeId === employeeId && c.workedDate === workedDate && ['Pending', 'Approved'].includes(c.status)
+      );
+      if (duplicate) {
+        return res.status(409).json({
+          success: false,
+          error: `A ${duplicate.status.toLowerCase()} C-Off credit already exists for ${workedDate}.`,
+        });
+      }
+
+      const emp = db.get('employees').find((e) => e.employeeId === employeeId);
+      const item = {
+        id: `coff-${Date.now()}`,
+        employeeId,
+        employeeName: emp?.name || req.user.name || employeeId,
+        department: emp?.employment?.department || 'Operations',
+        workedDate,
+        days: creditDays,
+        reason: String(reason).trim().slice(0, 1000),
+        status: 'Pending',
+        pendingWith: pendingWithFor(emp),
+        appliedOn: today(),
+        appliedAt: new Date().toISOString(),
+      };
+      db.set('comp_off_credits', [item, ...list]);
+      notify({
+        title: 'New C-Off credit request',
+        message: `${item.employeeName} requested ${creditDays} day(s) C-Off credit for working on ${workedDate}.`,
+        targetRole: 'hr',
+        priority: 'normal',
+      });
+      res.status(201).json({ success: true, data: item });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  reviewCompOffCredit: async (req, res, next) => {
+    try {
+      const { id } = req.params;
+      const { status, reviewerNote } = req.body || {};
+      if (!['Approved', 'Rejected'].includes(status)) {
+        return res.status(400).json({ success: false, error: 'Status must be Approved or Rejected.' });
+      }
+      const list = db.get('comp_off_credits') || [];
+      const item = list.find((c) => c.id === id);
+      if (!item) {
+        return res.status(404).json({ success: false, error: 'C-Off credit request not found.' });
+      }
+      if (item.status !== 'Pending') {
+        return res.status(409).json({ success: false, error: `This request is already ${item.status.toLowerCase()}.` });
+      }
+      if (item.employeeId === req.user.employeeId && req.user.role !== 'Managing Director') {
+        return res.status(403).json({ success: false, error: 'You cannot review your own C-Off credit request.' });
+      }
+      const updated = {
+        ...item,
+        status,
+        reviewerNote: String(reviewerNote || '').slice(0, 1000),
+        reviewedBy: req.user.name,
+        reviewedAt: new Date().toISOString(),
+      };
+      db.set('comp_off_credits', list.map((c) => (c.id === id ? updated : c)));
+      audit(req, 'review', 'comp_off_credits', updated.id, `C-Off credit for ${updated.employeeName} on ${updated.workedDate} ${status.toLowerCase()}`);
+      notify({
+        title: `C-Off Credit ${status}`,
+        message: `Your C-Off credit request for ${updated.workedDate} (${updated.days} day) has been ${status.toLowerCase()} by ${req.user.name}.`,
+        targetRole: 'employee',
+        employeeId: updated.employeeId,
+        priority: status === 'Approved' ? 'normal' : 'high',
+      });
       res.json({ success: true, data: updated });
     } catch (err) {
       next(err);

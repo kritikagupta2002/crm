@@ -54,6 +54,7 @@ export const SEED_DATA = {
   corrections: [],
   leaves: [],
   leave_balances: [],
+  comp_off_credits: [],
   employee_documents: [],
   notifications: [],
   performance_records: [],

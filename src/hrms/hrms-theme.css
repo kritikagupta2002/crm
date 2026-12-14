@@ -429,11 +429,11 @@
 .modal-root {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 100;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding: 6vh 16px 16px;
+  padding: 24px 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -447,6 +447,7 @@
 .modal-panel {
   position: relative;
   width: 100%;
+  margin: auto;
   display: flex;
   flex-direction: column;
   max-height: calc(100vh - 12vh);
