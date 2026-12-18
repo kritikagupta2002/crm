@@ -76,7 +76,7 @@ const MINING_PHOTOS: RidgePhoto[] = [
   },
 ];
 
-export const HeroSection: React.FC = () => {
+export const HeroSection: React.FC<{ active?: boolean }> = ({ active = true }) => {
   return (
     <FilmRidgeGalleryHero
       line1="Transforming Resources"
@@ -87,6 +87,7 @@ export const HeroSection: React.FC = () => {
       subnote="Bansal Geo Solutions is Exploration, Geology, Mining and Environment consultancy who provide one stop solution to client with vision, Transforming Resource and Sustainable Future."
       photos={MINING_PHOTOS}
       autoplay={true}
+      active={active}
       height="100svh"
       className="bgs-ridge-hero"
     />

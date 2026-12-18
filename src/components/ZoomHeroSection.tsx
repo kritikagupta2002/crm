@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ZoomThrough, type ZoomPhoto } from '@/components/ui/zoom-through';
 import { HeroSection } from './HeroSection';
 
@@ -24,6 +24,8 @@ const ZOOM_ITEMS: ZoomPhoto[] = [
 ];
 
 export const ZoomHeroSection: React.FC = () => {
+  const [arrived, setArrived] = useState(false);
+
   return (
     <div className="bg-[#0B0C0F] text-[#F5F4F6]">
       <ZoomThrough
@@ -31,9 +33,10 @@ export const ZoomHeroSection: React.FC = () => {
         headline="Transforming Resources for a Sustainable Future"
         accentFrom={2}
         length={1.6}
+        onArrivedChange={setArrived}
       >
         <div className="h-full w-full bg-[linear-gradient(to_bottom,rgba(8,8,10,0.35)_0%,rgba(8,8,10,0.12)_48%,rgba(8,8,10,0.55)_100%)]">
-          <HeroSection />
+          <HeroSection active={arrived} />
         </div>
       </ZoomThrough>
     </div>

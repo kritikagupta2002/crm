@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-
 const areas = [
   { title: 'Mining methods', items: ['Underground', 'Open Pit'], photo: 'mine-02', alt: 'Underground mine tunnel' },
   { title: 'Mineral sources', items: ['Hard Rock', 'Placer', 'Tailings'], photo: 'geo-08', alt: 'Copper and other mineral specimens' },
@@ -8,7 +6,7 @@ const areas = [
 
 function FieldMark({ index }: { index: number }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" className="size-9 shrink-0 text-[#926917]">
+    <svg aria-hidden="true" viewBox={index === 0 ? '0 0 54 48' : '0 0 48 48'} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" className="size-9 shrink-0 text-[#926917]">
       {index === 0 && <path d="M2 10h9v7h6v7h6v7h6v-7h6v-7h5v-7h6M2 17h4v7h6v7h5v6h17v-6h6v-7h6M2 42h44" />}
       {index === 1 && <path d="m3 15 20-10 22 9-20 11zM3 15v19l22 9 20-11V14M25 25v18M3 21l22 10 20-11M3 28l22 9 20-11M12 19 33 9" />}
       {index === 2 && <path d="M3 42h42M12 42 21 5h6l9 37M16 26h16L20 11h8L16 26l19 15H12l20-15M24 5V1M36 42V18h6v24M36 24h6" />}
@@ -17,13 +15,6 @@ function FieldMark({ index }: { index: number }) {
 }
 
 export function CoreBusinessSection() {
-  useEffect(() => {
-    if (location.hash === '#core-business') {
-      const frame = requestAnimationFrame(() => document.getElementById('core-business')?.scrollIntoView({ behavior: 'instant' }));
-      return () => cancelAnimationFrame(frame);
-    }
-  }, []);
-
   return (
     <section id="core-business" aria-labelledby="core-title" className="scroll-mt-20 bg-white px-[clamp(24px,5vw,60px)] text-[#17191c]">
       <div className="mx-auto max-w-[1080px] border-t border-[#dedbd4] py-10">
@@ -32,9 +23,9 @@ export function CoreBusinessSection() {
         </h2>
         <div className="grid gap-7 md:grid-cols-3 md:gap-5 lg:gap-8">
           {areas.map(({ title, items, photo, alt }, index) => (
-            <article key={title} className="grid grid-cols-[32%_1fr] items-center gap-4 md:block">
+            <article key={title} className="grid grid-cols-1 items-center gap-4 sm:grid-cols-[36%_1fr] md:block">
               <img src={`/images/${photo}.jpg`} alt={alt} loading="lazy"
-                className="h-28 w-full object-cover md:h-[clamp(130px,13vw,172px)]" />
+                className="h-44 w-full object-cover sm:h-32 md:h-[clamp(130px,13vw,172px)]" />
               <div>
                 <h3 className="flex items-center gap-2 text-xl font-medium tracking-tight md:mt-4 lg:text-2xl">
                   <FieldMark index={index} />{title}

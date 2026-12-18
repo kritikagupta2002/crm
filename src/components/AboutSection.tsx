@@ -49,10 +49,14 @@ export function AboutSection() {
         }
 
         // Reveal the original text through a moving clip, preserving wrapping and selection.
-        const lineHeight = parseFloat(getComputedStyle(block).lineHeight);
+        const computed = getComputedStyle(block);
+        const parsedLineHeight = parseFloat(computed.lineHeight);
+        const lineHeight = Number.isFinite(parsedLineHeight)
+          ? parsedLineHeight
+          : (parseFloat(computed.fontSize) || 16) * 1.4;
         const lines = Math.max(1, Math.round(block.offsetHeight / lineHeight));
         const now = performance.now();
-        const delay = Math.max(0, next - now);
+        const delay = Math.min(350, Math.max(0, next - now));
         const frames: Keyframe[] = [];
         for (let i = 0; i <= lines; i++) {
           frames.push({
@@ -64,7 +68,7 @@ export function AboutSection() {
         const animation = block.animate(frames, { delay, duration, fill: 'backwards' });
         animations.add(animation);
         animation.onfinish = () => animations.delete(animation);
-        next = now + delay + duration;
+        next = now + delay + Math.min(duration, 200);
       }
     }, { rootMargin: '0px 0px -4% 0px' });
 
@@ -121,7 +125,7 @@ export function AboutSection() {
             </svg>
             <div className="overflow-hidden rounded-tr-[72px] md:rounded-tr-[112px]">
               <img src="/images/about-field.jpg" alt="Geologist inspecting a rock outcrop with a compass" width={551} height={735} loading="lazy"
-                className="h-[210px] w-full object-cover object-[center_34%] md:h-[340px]" />
+                className="h-[220px] w-full object-cover object-[center_34%] sm:h-[280px] md:h-[340px]" />
             </div>
           </div>
         </div>

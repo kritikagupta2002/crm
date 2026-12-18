@@ -15,6 +15,8 @@ type Props = {
   length?: number;
   /** Optional word index from which to apply italic serif + butter-yellow styling. */
   accentFrom?: number;
+  /** Optional callback fired when the zoom flight lands or leaves the end state. */
+  onArrivedChange?: (arrived: boolean) => void;
   className?: string;
 };
 
@@ -38,7 +40,7 @@ const out = (t: number) => 1 - (1 - t) ** 4;
 const IN = { hero: 1, from: 0.1, gap: 0.045, photo: 1, words: 0.15, wordGap: 0.055, word: 0.85, hint: 0.85 };
 const IN_END = Math.max(IN.from + (SLOTS.length - 1) * IN.gap + IN.photo, IN.words + 2 * IN.wordGap + IN.word, IN.hint + 0.8);
 
-export function ZoomThrough({ items, headline, children, length = 3, accentFrom, className = "" }: Props) {
+export function ZoomThrough({ items, headline, children, length = 3, accentFrom, onArrivedChange, className = "" }: Props) {
   const host = useRef<HTMLElement>(null);
   const hero = useRef<HTMLDivElement>(null);
   const words = useRef<(HTMLSpanElement | null)[]>([]);
@@ -49,8 +51,13 @@ export function ZoomThrough({ items, headline, children, length = 3, accentFrom,
   const parts = headline.split(" ");
 
   useEffect(() => {
+    onArrivedChange?.(arrived);
+  }, [arrived, onArrivedChange]);
+
+  useEffect(() => {
     const el = host.current!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let disposed = false;
     let p = 0;
     let frame = 0;
     let landed = false;
@@ -65,7 +72,7 @@ export function ZoomThrough({ items, headline, children, length = 3, accentFrom,
     let onScreen = false;
     let running = false;
     const wake = () => {
-      if (running || !onScreen) return;
+      if (disposed || running || !onScreen) return;
       running = true;
       then = performance.now();
       frame = requestAnimationFrame(tick);
@@ -86,12 +93,13 @@ export function ZoomThrough({ items, headline, children, length = 3, accentFrom,
       Promise.all(imgs.map((img) => img.decode().catch(() => undefined))),
       new Promise((r) => setTimeout(r, 750)),
     ]).then(() => {
+      if (disposed) return;
       if (begin === Infinity) begin = performance.now();
       wake();
     });
 
     function tick() {
-      if (!onScreen) {
+      if (disposed || !onScreen) {
         running = false;
         return;
       }
@@ -147,6 +155,9 @@ export function ZoomThrough({ items, headline, children, length = 3, accentFrom,
 
       floats.current.forEach((node, i) => {
         if (!node) return;
+        const isPortrait = h > w * 1.05;
+        const mobileScale = w < 640 ? 1.65 : isPortrait && w < 1024 ? 1.35 : 1;
+        const xSpread = isPortrait ? 0.78 : 1;
         const s = SLOTS[i % SLOTS.length];
         const y = w < 640 && i < 2 ? -0.035 : s.y;
         const sz = START * s.d;
@@ -159,9 +170,9 @@ export function ZoomThrough({ items, headline, children, length = 3, accentFrom,
         const px = -look.sx * 12 * depth * grow;
         const py = -look.sy * 10 * depth * grow;
         const q = P / (P - Math.min(z, P * 0.95));
-        node.style.transform = `translate(-50%, -50%) translate(${((s.x * w * grow + px) * q).toFixed(1)}px, ${((y * h * grow + py + drift * grow) * q).toFixed(1)}px) scale(${(q / QMAX).toFixed(5)})`;
+        node.style.transform = `translate(-50%, -50%) translate(${((s.x * w * xSpread * grow + px) * q).toFixed(1)}px, ${((y * h * grow + py + drift * grow) * q).toFixed(1)}px) scale(${(q / QMAX).toFixed(5)})`;
         if (sized !== w) {
-          node.style.width = `${(s.s * Math.min(w, h * 1.85) * grow * (w < 640 ? 1.65 : 1) * QMAX).toFixed(1)}px`;
+          node.style.width = `${(s.s * Math.min(w, h * 1.85) * grow * mobileScale * QMAX).toFixed(1)}px`;
           node.style.borderRadius = `${(RADIUS * grow * QMAX).toFixed(2)}px`;
         }
         const fog = clamp((z + back + P * 1.35) / (P * 0.5), 0, 1) * clamp(arrive * 4, 0, 1);
@@ -185,6 +196,7 @@ export function ZoomThrough({ items, headline, children, length = 3, accentFrom,
       frame = requestAnimationFrame(tick);
     }
     return () => {
+      disposed = true;
       cancelAnimationFrame(frame);
       io.disconnect();
       window.removeEventListener("pointermove", onMove);
@@ -213,9 +225,10 @@ export function ZoomThrough({ items, headline, children, length = 3, accentFrom,
             <img src={items[0].src} alt={items[0].alt} className="size-full object-cover" />
           </div>
         </div>
-        <h2
+        <h1
           ref={title}
           aria-label={headline}
+          aria-hidden={arrived}
           className="pointer-events-none absolute top-1/2 left-1/2 z-[5] w-[92vw] max-w-[22ch] text-center text-[clamp(2rem,5.2vw,4.6rem)] leading-[0.95] font-bold tracking-[-0.02em] will-change-transform"
         >
           {parts.map((word, i) => {
@@ -241,7 +254,7 @@ export function ZoomThrough({ items, headline, children, length = 3, accentFrom,
               </span>
             );
           })}
-        </h2>
+        </h1>
         <p ref={hint} aria-hidden="true" className="pointer-events-none absolute bottom-[5vh] left-1/2 z-[5] -translate-x-1/2 text-[13px] font-medium" style={{ opacity: 0 }}>
           Scroll
         </p>
@@ -249,12 +262,8 @@ export function ZoomThrough({ items, headline, children, length = 3, accentFrom,
           {children}
         </div>
         <style>{`
-          .zoom-outro { opacity: 0; transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+          .zoom-outro { opacity: 0; transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
           .zoom-outro[data-arrived="true"] { opacity: 1; transition-duration: 0.6s; }
-          .zoom-outro :is(h1, h2, h3, p, a, button) { transform: translateY(24px); opacity: 0; transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
-          .zoom-outro[data-arrived="true"] :is(h1, h2, h3, p, a, button) { transform: none; opacity: 1; transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
-          .zoom-outro[data-arrived="true"] :is(p) { transition-delay: 0.12s; }
-          .zoom-outro[data-arrived="true"] :is(a, button) { transition-delay: 0.22s; }
           @media (prefers-reduced-motion: reduce) { .zoom-outro, .zoom-outro * { transition: none !important; } }
         `}</style>
       </div>

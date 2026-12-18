@@ -1,36 +1,55 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowUpRight, CheckCircle2, Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowUpRight, Check, CheckCircle2, Copy, Mail, MapPin, Phone } from 'lucide-react';
 import { BGS_DIVISIONS } from '@/data/servicesData';
 
 export function ContactSection() {
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<{ mailto: string; body: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const service = String(data.get('service') || 'General Enquiry');
+    const name = String(data.get('name') || '').trim();
+    const email = String(data.get('email') || '').trim();
+    const phone = String(data.get('phone') || '').trim();
+    const message = String(data.get('message') || '').trim();
+
     const body = [
       `Service: ${service}`,
-      `Name: ${data.get('name')}`,
-      `Email: ${data.get('email')}`,
-      data.get('phone') ? `Phone: ${data.get('phone')}` : '',
+      `Name: ${name}`,
+      `Email: ${email}`,
+      phone ? `Phone: ${phone}` : '',
       '',
-      String(data.get('message') || ''),
+      message,
     ]
       .filter(Boolean)
       .join('\n');
 
-    setSent(true);
-    window.location.href = `mailto:project@bansalgeo.com?subject=${encodeURIComponent(
+    const mailto = `mailto:project@bansalgeo.com?subject=${encodeURIComponent(
       `Project Enquiry — ${service}`
     )}&body=${encodeURIComponent(body)}`;
+
+    setCopied(false);
+    setSent({ mailto, body });
+    window.location.href = mailto;
+  }
+
+  async function copyEnquiry() {
+    if (!sent) return;
+    try {
+      await navigator.clipboard.writeText(sent.body);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   }
 
   return (
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="scroll-mt-20 border-t border-[#dedbd4] bg-[#F5F6F8] px-6 py-16 text-[#17191c] sm:px-10 lg:py-20"
+      className="scroll-mt-20 border-t border-[#dedbd4] bg-[#F5F6F8] px-4 py-14 text-[#17191c] sm:px-8 lg:px-10 lg:py-20"
     >
       <div className="mx-auto max-w-[1080px]">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
@@ -101,25 +120,42 @@ export function ContactSection() {
 
           {/* Right: Dedicated Contact Form */}
           <div className="lg:col-span-7">
-            <div className="rounded-2xl border border-[#dedbd4] bg-white p-6 shadow-[0_12px_36px_rgba(24,27,32,0.05)] sm:p-8">
+            <div className="rounded-2xl border border-[#dedbd4] bg-white p-5 shadow-[0_12px_36px_rgba(24,27,32,0.05)] sm:p-8">
               {sent ? (
                 <div className="py-12 text-center">
                   <CheckCircle2 className="mx-auto h-10 w-10 text-[#956b19]" />
                   <h3 className="mt-3 text-xl font-semibold text-[#17191c]">
-                    Enquiry Ready
+                    Email Draft Ready
                   </h3>
                   <p className="mt-2 text-sm text-[#41454a]">
-                    Your email draft has been opened for{' '}
-                    <strong>project@bansalgeo.com</strong>. You can also reach us on{' '}
+                    Your enquiry has been prepared for <strong>project@bansalgeo.com</strong> in
+                    your email app. If it didn&apos;t open, copy the details below or call{' '}
                     <strong>+91 90010 85208</strong>.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => setSent(false)}
-                    className="mt-6 cursor-pointer rounded-full bg-[#17191c] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#956b19]"
-                  >
-                    Send Another Message
-                  </button>
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <a
+                      href={sent.mailto}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#d5d9df] px-4 py-2 text-xs font-semibold text-[#17191c] transition hover:border-[#956b19] hover:text-[#956b19]"
+                    >
+                      Open Email App
+                      <ArrowUpRight size={14} />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={copyEnquiry}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#d5d9df] px-4 py-2 text-xs font-semibold text-[#17191c] transition hover:border-[#956b19] hover:text-[#956b19]"
+                    >
+                      {copied ? <Check size={14} className="text-[#956b19]" /> : <Copy size={14} />}
+                      {copied ? 'Copied' : 'Copy Details'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSent(null)}
+                      className="cursor-pointer rounded-full bg-[#17191c] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#956b19]"
+                    >
+                      Send Another Message
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -134,6 +170,7 @@ export function ContactSection() {
                         name="name"
                         type="text"
                         required
+                        pattern=".*\S.*"
                         maxLength={100}
                         placeholder="Your name"
                         className="mt-1.5 w-full rounded-lg border border-[#d5d9df] bg-[#F8F9FA] px-3.5 py-2.5 text-sm text-[#17191c] focus:border-[#956b19] focus:bg-white focus:outline-none"
@@ -187,6 +224,11 @@ export function ContactSection() {
                       required
                       rows={4}
                       maxLength={1000}
+                      onChange={(e) =>
+                        e.target.setCustomValidity(
+                          e.target.value.trim() ? '' : 'Please share your project details.'
+                        )
+                      }
                       placeholder="Share your mineral commodity, project location, or required study..."
                       className="mt-1.5 w-full resize-none rounded-lg border border-[#d5d9df] bg-[#F8F9FA] px-3.5 py-2.5 text-sm text-[#17191c] focus:border-[#956b19] focus:bg-white focus:outline-none"
                     />

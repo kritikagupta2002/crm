@@ -1,17 +1,17 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
-
-/**
- * Film Ridge Gallery Hero
- * A dark gallery hero: a two-voice headline (a plain sans line over an italic serif
- * line) above a ridge of film photographs. The strip is endless and its cards stand
- * on a hill: the further a card is from the centre, the lower and slightly smaller it
- * sits, and the centre card is always on top. The strip glides on its own clock of
- * eased moves and holds (long slow glides, a quick double step, a hold, a swing back),
- * and it is yours to scrub: drag or swipe it with inertia, click a card to bring it to
- * the crown, or use the arrow keys. One glass CTA rests on the crown.
- */
+import {
+  PITCH,
+  REF_H,
+  REF_W,
+  cardSize,
+  easeInOutQuint,
+  easeOutQuint,
+  hill,
+  scheduleAt,
+  wrap,
+} from "./film-ridge-math"
 
 export type RidgePhoto = { src: string; w: number; h: number; alt: string }
 
@@ -29,17 +29,14 @@ export type FilmRidgeGalleryHeroProps = {
   photos?: RidgePhoto[]
   /** Play the strip's own clock of glides. */
   autoplay?: boolean
+  /** Gate the entrance animation until visible/active (e.g. after zoom-through lands). */
+  active?: boolean
   height?: string | number
   className?: string
 }
 
-const IMG = "https://kedhar-components.pages.dev/film-ridge-gallery-hero/"
-
-const FONT_HREF =
-  "https://fonts.googleapis.com/css2?family=Roboto:wght@400&family=Playfair+Display:ital,wght@1,400&display=swap"
-
 const CSS =
-  ".frg-root{position:relative;box-sizing:border-box;width:100%;overflow:hidden;container-type:size;background:#151314;color:#f3f1f2;font-family:Roboto,ui-sans-serif,system-ui,sans-serif;isolation:isolate;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}" +
+  ".frg-root{position:relative;box-sizing:border-box;width:100%;overflow:hidden;container-type:size;background:#151314;color:#f3f1f2;font-family:var(--font,ui-sans-serif,system-ui,sans-serif);isolation:isolate;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}" +
   ".frg-root *{box-sizing:border-box}" +
   ".frg-root img{max-width:none;display:block}" +
   ".frg-top{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(var(--frg-u) * 25px) calc(var(--frg-gut) * 1px) 0;font-size:max(11px,calc(var(--frg-u) * 7.5px));line-height:1.2;color:rgba(243,241,242,.34);letter-spacing:.01em;white-space:nowrap}" +
@@ -67,140 +64,19 @@ const CSS =
   ".frg-root.is-in .frg-cta{opacity:1;translate:-50% 0}" +
   ".frg-cta:hover{background:rgba(243,241,242,.14);border-color:rgba(243,241,242,.75);transition-delay:0s}" +
   ".frg-cta:focus-visible{outline:2px solid #f3f1f2;outline-offset:3px}" +
-  ".frg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" +
   "@container (max-width:760px){.frg-top{grid-template-columns:1fr}.frg-top>span:not(:last-child){display:none}}" +
   "@container (max-aspect-ratio:4/5){.frg-copy{flex:none;margin-top:auto}.frg-stage{margin-bottom:auto}}" +
   "@media (prefers-reduced-motion:reduce){.frg-l>span,.frg-b,.frg-fade,.frg-cta,.frg-face{transition:none}}"
-
-const P = (n: number) => IMG + "photo-" + String(n).padStart(2, "0") + ".webp"
-
-const PHOTOS: RidgePhoto[] = [
-  { src: P(1), w: 735, h: 490, alt: "Sailboat masts in a quiet marina at dusk" },
-  { src: P(2), w: 392, h: 490, alt: "Palm-leaf shadows on a white plaster wall" },
-  { src: P(3), w: 491, h: 655, alt: "A concrete apartment tower seen from its base" },
-  { src: P(4), w: 391, h: 489, alt: "A cafe front with checkerboard tiles and two chairs" },
-  { src: P(5), w: 491, h: 655, alt: "A woman in profile in warm window light" },
-  { src: P(6), w: 653, h: 490, alt: "A grid of concrete balconies from below" },
-  { src: P(7), w: 489, h: 489, alt: "A pedestrian in a long coat crossing an empty street" },
-  { src: P(8), w: 653, h: 490, alt: "A carved cream stone facade with shuttered windows" },
-  { src: P(9), w: 490, h: 612, alt: "A face in profile, rim-lit in the dark" },
-  { src: P(10), w: 391, h: 489, alt: "A sunlit lane seen through a stone archway" },
-  { src: P(11), w: 491, h: 655, alt: "Palm fronds against a pink dusk sky" },
-  { src: P(12), w: 490, h: 490, alt: "A green-grey neoclassical facade behind trees" },
-  { src: P(13), w: 489, h: 489, alt: "A red-brick building corner under an overcast sky" },
-  { src: P(14), w: 491, h: 614, alt: "A man in round sunglasses holding a coffee cup" },
-  { src: P(15), w: 652, h: 489, alt: "The spokes and gondolas of a small big wheel" },
-  { src: P(16), w: 734, h: 489, alt: "Two passers-by outside a shop window at night" },
-  { src: P(17), w: 298, h: 745, alt: "A lattice radio mast against an evening sky" },
-  { src: P(18), w: 490, h: 490, alt: "The chrome curve of an old kettle" },
-  { src: P(19), w: 491, h: 736, alt: "Angled balconies on a white modernist corner" },
-  { src: P(20), w: 490, h: 653, alt: "An old-town lane at blue hour under one lamp" },
-]
-
-// #region ridge
-/** Reference units: the source frame is 736 x 414; every size below is in those pixels. */
-export const REF_W = 736
-export const REF_H = 414
-/** Card spacing along the strip. */
-export const PITCH = 92
-/** Each card covers about this square's area, whatever its aspect. */
-export const CARD_SIDE = 118
-
-export const easeInOutQuint = (t: number) => (t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2)
-export const easeOutQuint = (t: number) => 1 - Math.pow(1 - t, 5)
-
-/**
- * The strip's own clock is the reference's velocity curve, measured with optical flow
- * at 30 fps: [seconds, speed] keys, speed in relative units (the sign is the direction).
- * Between keys the speed eases along a cosine, so it never jumps. The opening is a
- * steady drift that gathers into two bursts; then a hold, a long cubic-like swing back,
- * a small residual slide, and a firm quint-like return before a final hold.
- */
-export const VKEYS: [number, number][] = [
-  [0, 0], [0.4, 0.48], [2.8, 0.44], [3.25, 1.23], [3.6, 2.52], [3.95, 2.04], [4.2, 1.09], [4.45, 0.34],
-  [4.65, 3.06], [4.85, 3.75], [5.15, 2.04], [5.45, 0.45], [6.2, 0.25], [6.8, 0], [7, 0], [7.2, -0.13],
-  [7.6, -0.45], [8, -0.72], [8.4, -1.52], [8.8, -2.71], [9.2, -3.9], [9.6, -4.24], [10, -3.14], [10.4, -2.12],
-  [10.8, -1.27], [11.2, -0.72], [11.6, -0.36], [12, -0.12], [12.25, 0], [12.4, -0.37], [12.8, -0.23], [13.2, -0.15],
-  [13.6, -0.05], [13.85, 0], [14, 0], [14.2, 0.24], [14.4, 0.51], [14.6, 0.95], [14.8, 2.21], [15.05, 3.47],
-  [15.3, 1.9], [15.5, 1.25], [15.7, 0.95], [15.9, 0.5], [16.05, 0.2], [16.25, 0], [19, 0],
-]
-/**
- * How far each glide carries the strip, in cards. The flow underreads fast, blurred
- * motion, so the distances come from which card sits at the crown in each still hold.
- * Positive speed moves the photos right, so the crown's card index falls. They sum to
- * zero: one cycle lands the strip exactly where it began.
- */
-export const GLIDES: [number, number, number][] = [
-  [0, 7.0, -6.2],
-  [7.0, 12.3, 8.55],
-  [12.3, 13.95, 0.27],
-  [13.95, 16.3, -2.62],
-]
-export const CYCLE = VKEYS[VKEYS.length - 1][0]
-const STEP = 1 / 240
-const TABLE: number[] = (() => {
-  const speed = (t: number) => {
-    let i = 0
-    while (i < VKEYS.length - 2 && VKEYS[i + 1][0] <= t) i++
-    const [t0, v0] = VKEYS[i]
-    const [t1, v1] = VKEYS[i + 1]
-    const k = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)))
-    return v0 + (v1 - v0) * (0.5 - Math.cos(Math.PI * k) / 2)
-  }
-  const n = Math.round(CYCLE / STEP)
-  const raw = [0]
-  for (let i = 1; i <= n; i++) raw.push(raw[i - 1] + speed((i - 0.5) * STEP) * STEP)
-  const out = raw.slice()
-  for (const [a, b, by] of GLIDES) {
-    const ia = Math.round(a / STEP)
-    const ib = Math.round(b / STEP)
-    // Rescale this glide's measured shape so it covers exactly `by` cards.
-    const got = raw[ib] - raw[ia]
-    const k = got === 0 ? 0 : by / got
-    const base = out[ia]
-    for (let i = ia + 1; i <= ib; i++) out[i] = base + (raw[i] - raw[ia]) * k
-    for (let i = ib + 1; i <= n; i++) out[i] = out[ib]
-  }
-  return out
-})()
-
-/** Offset (in cards) of the scheduled strip, t seconds into the loop. */
-export function scheduleAt(t: number): number {
-  const u = ((t % CYCLE) + CYCLE) % CYCLE
-  const f = u / STEP
-  const i = Math.min(TABLE.length - 2, Math.floor(f))
-  return TABLE[i] + (TABLE[i + 1] - TABLE[i]) * (f - i)
-}
-
-/** Wraps a card's distance from the crown (in cards) into [-n/2, n/2). */
-export function wrap(d: number, n: number): number {
-  return d - n * Math.floor(d / n + 0.5)
-}
-
-/** How far a card at |d| reference px from the centre sits below the crown, and its scale. */
-export function hill(d: number): { drop: number; scale: number } {
-  const a = Math.abs(d)
-  const drop = 0.3 * a + 0.0068 * Math.max(0, a - 180) ** 2
-  const scale = 1 - 0.09 * Math.min(1, a / 368)
-  return { drop, scale }
-}
-
-/** A card's laid-out size in reference px: the same area for every aspect. */
-export function cardSize(w: number, h: number): { w: number; h: number } {
-  const ar = w / h
-  return { w: CARD_SIDE * Math.sqrt(ar), h: CARD_SIDE / Math.sqrt(ar) }
-}
-// #endregion
 
 type Layout = { W: number; H: number; u: number; hu: number; t: number; gut: number }
 
 type Sim = {
   n: number
   born: number
-  clock: number // seconds of the schedule played
-  base: number // card index at the crown when the clock read 0
+  clock: number
+  base: number
   pos: number
-  vel: number // cards per second, after a release
+  vel: number
   glide: null | { from: number; to: number; t0: number; dur: number }
   drag: null | { x0: number; p0: number; lastX: number; lastT: number; moved: boolean; id: number }
   idleUntil: number
@@ -212,26 +88,25 @@ type Sim = {
 }
 
 function measure(W: number, H: number): Layout {
-  // Tile unit: the reference's own scale, but phones get cards about twice the width share.
   const f = Math.min(1.85, Math.max(1, 1 + (900 - W) / 500))
   const t = Math.max(0.5, Math.min(H / REF_H, (W / REF_W) * f, 2.6))
   const u = Math.min(t, 2.3)
   const gut = Math.max(20, Math.round(W * 0.139))
-  // Headline unit: never wider than the column allows (the longer line is ~7.2 em).
   const hu = Math.min(u, (W - 2 * Math.max(20, W * 0.06)) / (52 * 7.4))
   return { W, H, u, hu, t, gut: W < 760 ? Math.max(20, Math.round(W * 0.06)) : gut }
 }
 
 export default function FilmRidgeGalleryHero({
-  line1 = "Interfaces that",
-  line2 = "never sit still",
-  body = "I'm Kedhareswer. I design and build interfaces that keep moving, for Client 1, Client 2 and Client 3.",
-  ctaLabel = "Start a project",
+  line1 = "Transforming Resources",
+  line2 = "for a Sustainable Future",
+  body = "",
+  ctaLabel = "Explore Services",
   onExplore,
   subnote,
-  labels = ["Kedhareswer", "Interface design, motion and front-end", "Frame"],
-  photos = PHOTOS,
+  labels = ["Bansal Geo Solutions", "Geology, Mining & Environment", "Frame"],
+  photos = [],
   autoplay = true,
+  active = true,
   height = "min(100svh, 900px)",
   className,
 }: FilmRidgeGalleryHeroProps) {
@@ -241,10 +116,10 @@ export default function FilmRidgeGalleryHero({
   const counterRef = useRef(null as HTMLSpanElement | null)
   const sim = useRef(null as Sim | null)
   const [lay, setLay] = useState(null as Layout | null)
-  const [inView, setInView] = useState(false)
+  const [fontsReady, setFontsReady] = useState(false)
+  const inView = active && fontsReady
   const n = photos.length
 
-  // Layout units come from the root's own box, never from the viewport.
   useLayoutEffect(() => {
     const el = rootRef.current
     if (!el) return
@@ -260,17 +135,14 @@ export default function FilmRidgeGalleryHero({
     return () => ro.disconnect()
   }, [])
 
-  // Arrival: wait for the two faces (capped), then play the build-in once.
   useEffect(() => {
-    const el = rootRef.current
-    if (!el) return
     let gone = false
     const go = () => {
-      if (!gone) setInView(true)
+      if (!gone) setFontsReady(true)
     }
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
     const wait = fonts
-      ? Promise.all([fonts.load("400 46px Roboto"), fonts.load("italic 400 46px 'Playfair Display'")])
+      ? Promise.all([fonts.load("400 46px 'IBM Plex Sans'"), fonts.load("italic 400 46px 'Playfair Display'")])
       : Promise.resolve()
     Promise.race([wait, new Promise((r) => setTimeout(r, 1400))]).then(go, go)
     return () => {
@@ -278,7 +150,6 @@ export default function FilmRidgeGalleryHero({
     }
   }, [])
 
-  // The strip: one clock, one position, written straight to the cards.
   useEffect(() => {
     const root = rootRef.current
     const stage = stageRef.current
@@ -294,11 +165,24 @@ export default function FilmRidgeGalleryHero({
       c.style.height = sizes[i].h * T + "px"
     })
 
-    // The strip's state outlives this effect: a resize or a new photos array re-lays the
-    // cards but never restarts the clock or replays the arrival.
     if (!sim.current || sim.current.n !== n) {
       const mid = Math.floor(n / 2)
-      sim.current = { n, born: performance.now(), clock: 0, base: mid, pos: mid, vel: 0, glide: null, drag: null, idleUntil: 0, visible: true, raf: 0, last: 0, shown: -1, written: [] }
+      sim.current = {
+        n,
+        born: performance.now(),
+        clock: 0,
+        base: mid,
+        pos: mid,
+        vel: 0,
+        glide: null,
+        drag: null,
+        idleUntil: 0,
+        visible: true,
+        raf: 0,
+        last: 0,
+        shown: -1,
+        written: [],
+      }
     }
     const st = sim.current
     st.last = performance.now()
@@ -348,7 +232,6 @@ export default function FilmRidgeGalleryHero({
     }
 
     const tick = () => {
-      // One time base for everything (rAF's own timestamp can sit on another origin).
       const now = performance.now()
       const dt = Math.min(0.05, Math.max(0, (now - st.last) / 1000))
       st.last = now
@@ -381,7 +264,6 @@ export default function FilmRidgeGalleryHero({
     }
 
     const handBack = (now: number) => {
-      // Whatever the visitor leaves, the clock restarts from there.
       st.clock = 0
       st.base = st.pos
       st.idleUntil = now + 2600
@@ -454,7 +336,6 @@ export default function FilmRidgeGalleryHero({
       handBack(now)
     }
     const onWheel = (e: WheelEvent) => {
-      // Only sideways wheels scrub; vertical scrolling stays with the page.
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return
       e.preventDefault()
       st.glide = null
@@ -504,7 +385,6 @@ export default function FilmRidgeGalleryHero({
       style={{ height, ...vars }}
       aria-label={line1 + " " + line2}
     >
-      <link rel="stylesheet" href={FONT_HREF} />
       <style>{CSS}</style>
       <div className="frg-top" aria-hidden="true">
         <span className="frg-fade" style={{ "--d": "0.1s" } as CSSProperties}>{labels[0]}</span>
@@ -522,9 +402,11 @@ export default function FilmRidgeGalleryHero({
             <span style={{ "--d": "0.32s" } as CSSProperties}>{line2}</span>
           </span>
         </h1>
-        <p className="frg-b" style={{ "--d": "0.55s" } as CSSProperties}>
-          {body}
-        </p>
+        {body && (
+          <p className="frg-b" style={{ "--d": "0.55s" } as CSSProperties}>
+            {body}
+          </p>
+        )}
       </div>
       <div
         ref={stageRef}
@@ -561,4 +443,3 @@ export default function FilmRidgeGalleryHero({
     </section>
   )
 }
-

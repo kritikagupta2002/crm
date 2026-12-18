@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BGS_DIVISIONS } from '@/data/servicesData';
 import { BgsLogo } from './BgsLogo';
-import { openConsultationModal } from './ConsultationModal';
-
-const PAD = 20;
+import { openConsultationModal } from '@/lib/consultationModal';
 
 const NAV_ITEMS = [
   { label: 'Home', href: '/' },
@@ -15,6 +13,7 @@ export function SiteHeader() {
   const page = location.pathname.startsWith('/services/') ? '/services/' : location.pathname.replace(/\/?$/, '/');
   const contact = '#contact';
   const headerRef = useRef<HTMLElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const ddRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -28,23 +27,23 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const place = useCallback(() => {
-    const header = headerRef.current;
+    const bar = barRef.current || headerRef.current;
     const dd = ddRef.current;
     const panel = panelRef.current;
     const trigger = triggerRef.current;
-    if (!header || !dd || !panel || !trigger) return;
+    if (!bar || !dd || !panel || !trigger) return;
 
     const w = panel.offsetWidth;
     const h = panel.offsetHeight;
-    const headerRect = header.getBoundingClientRect();
+    const barRect = bar.getBoundingClientRect();
     const triggerRect = trigger.getBoundingClientRect();
-    const parentEl = (dd.offsetParent as HTMLElement | null) || header;
+    const parentEl = (dd.offsetParent as HTMLElement | null) || bar;
     const parentRect = parentEl.getBoundingClientRect();
 
-    const minX = headerRect.left + 12;
-    const maxX = headerRect.right - w - 12;
+    const minX = barRect.left + 8;
+    const maxX = Math.max(minX, barRect.right - w - 8);
     const idealX = triggerRect.left + triggerRect.width * 0.5 - w * 0.36;
-    const clampedViewportX = Math.max(minX, Math.min(maxX, idealX - PAD + PAD));
+    const clampedViewportX = Math.max(minX, Math.min(maxX, idealX));
     const x = clampedViewportX - parentRect.left;
 
     dd.style.setProperty('--x', `${x}px`);
@@ -55,9 +54,7 @@ export function SiteHeader() {
   const closeDropdown = useCallback(() => {
     window.clearTimeout(closeTimerRef.current);
     const dd = ddRef.current;
-    const panel = panelRef.current;
     if (dd) dd.classList.remove('open');
-    if (panel) panel.removeAttribute('data-state');
     isOpenRef.current = false;
     setDropdownOpen(false);
   }, []);
@@ -78,19 +75,14 @@ export function SiteHeader() {
     const panel = panelRef.current;
     if (!dd || !panel) return;
 
-    dd.classList.add('instant', 'snap');
+    dd.classList.add('snap');
     panel.classList.add('snap');
-    panel.removeAttribute('data-state');
     place();
     void dd.offsetWidth;
     dd.classList.remove('snap');
     panel.classList.remove('snap');
     dd.classList.add('open');
-    requestAnimationFrame(() => {
-      dd.classList.remove('instant');
-    });
 
-    panel.setAttribute('data-state', 'active');
     isOpenRef.current = true;
     setDropdownOpen(true);
   }, [place]);
@@ -134,14 +126,14 @@ export function SiteHeader() {
 
   return (
     <header ref={headerRef} className="site-header halden-header" id="header">
-      <div className="halden-bar">
+      <div ref={barRef} className="halden-bar">
         <a href="/" className="halden-logo wordmark" aria-label="Bansal Geo Solutions home">
           <BgsLogo dark />
         </a>
 
         <nav
           ref={navRef}
-          className="halden-desktop-nav"
+          className={`halden-desktop-nav ${dropdownOpen ? 'is-dd-open' : ''}`}
           id="nav"
           aria-label="Main navigation"
           onPointerEnter={() => window.clearTimeout(closeTimerRef.current)}
@@ -159,12 +151,18 @@ export function SiteHeader() {
             {NAV_ITEMS.map((item) => {
               if (item.hasDropdown) {
                 return (
-                  <li key={item.href} className="service-nav" onPointerLeave={event => {
-                    if (event.pointerType === 'mouse') scheduleClose();
-                  }}>
-                    <a href={item.href} aria-current={item.href === page ? 'page' : undefined}
+                  <li
+                    key={item.href}
+                    className="service-nav"
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === 'mouse') openDropdown();
+                    }}
+                  >
+                    <a
+                      href={item.href}
+                      aria-current={item.href === page ? 'page' : undefined}
                       className={`halden-upper-link ${item.href === page ? 'is-active' : ''}`}
-                      onPointerEnter={event => { if (event.pointerType === 'mouse') openDropdown(); }}>
+                    >
                       {item.label}
                       {item.href === page && <span className="nav-active-dot" aria-hidden="true" />}
                     </a>
@@ -205,7 +203,7 @@ export function SiteHeader() {
                 <li key={item.href}>
                   <a
                     aria-current={item.href === page ? 'page' : undefined}
-                    href={item.href === '#contact' ? contact : item.href}
+                    href={item.href}
                     className={`halden-plain-link halden-upper-link ${item.href === page ? 'is-active' : ''}`}
                     onPointerEnter={(e) => {
                       if (e.pointerType === 'mouse') scheduleClose(60);

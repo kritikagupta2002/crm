@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { BGS_DIVISIONS } from '../data/servicesData';
 import './ServicesSection.css';
@@ -60,13 +59,6 @@ export function ServiceCards() {
 }
 
 export function ServicesSection() {
-  useEffect(() => {
-    const hash = location.hash.slice(1);
-    if (hash === 'services' || cards.some(card => hash === 'services-' + card.id)) {
-      document.getElementById(hash)?.scrollIntoView({behavior: 'instant'});
-    }
-  }, []);
-
   return (
     <section id="services" aria-labelledby="services-title" className="service-guide">
       <div className="guide-inner">

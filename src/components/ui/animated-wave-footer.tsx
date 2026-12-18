@@ -4,7 +4,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { openConsultationModal } from "@/components/ConsultationModal";
+import { openConsultationModal } from "@/lib/consultationModal";
 import { ArrowUp, ArrowUpRight, Mail, MapPin, Phone } from "lucide-react";
 
 const links = [
@@ -48,9 +48,9 @@ export default function AnimatedWaveFooter() {
   function sendQuickEnquiry(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const name = String(form.get("name") || "");
-    const address = String(form.get("email") || "");
-    const message = String(form.get("message") || "");
+    const name = String(form.get("name") || "").trim();
+    const address = String(form.get("email") || "").trim();
+    const message = String(form.get("message") || "").trim();
     const body = encodeURIComponent(
       `Name: ${name}\nEmail: ${address}\n\n${message}`
     );
@@ -75,7 +75,7 @@ export default function AnimatedWaveFooter() {
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
                   <Label htmlFor={inputId + "-name"} className="sr-only">Name</Label>
-                  <Input id={inputId + "-name"} name="name" type="text" required
+                  <Input id={inputId + "-name"} name="name" type="text" required pattern=".*\S.*"
                     onChange={() => setDraftRequested(false)} placeholder="Your name"
                     className="bg-white/5 backdrop-blur-xs" />
                 </div>
@@ -86,17 +86,26 @@ export default function AnimatedWaveFooter() {
                     aria-describedby={inputId + "-hint"} className="bg-white/5 backdrop-blur-xs" />
                 </div>
               </div>
-              <textarea
-                name="message"
-                required
-                rows={2}
-                onChange={() => setDraftRequested(false)}
-                placeholder="Tell us about your project or query..."
-                className="w-full resize-none rounded-md border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground backdrop-blur-xs focus:border-[#FDE68A] focus:outline-none"
-              />
+              <div>
+                <Label htmlFor={inputId + "-message"} className="sr-only">Project details</Label>
+                <textarea
+                  id={inputId + "-message"}
+                  name="message"
+                  required
+                  rows={2}
+                  onChange={(e) => {
+                    e.target.setCustomValidity(e.target.value.trim() ? "" : "Please enter your project details.");
+                    setDraftRequested(false);
+                  }}
+                  placeholder="Tell us about your project or query..."
+                  className="w-full resize-none rounded-md border border-white/15 bg-white/5 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground backdrop-blur-xs focus:border-[#FDE68A] focus:outline-none"
+                />
+              </div>
               <Button type="submit" className="w-full">Send Enquiry</Button>
               <p id={inputId + "-hint"} role="status" className="text-xs leading-5 text-muted-foreground">
-                {draftRequested ? "Draft ready for " + email + ". You can also call +91 90010 85208." : "Sends directly to " + email + "."}
+                {draftRequested
+                  ? "Email draft prepared for " + email + ". If no mail app opened, email us directly or call +91 90010 85208."
+                  : "Opens your email app for " + email + "."}
               </p>
             </form>
           </div>

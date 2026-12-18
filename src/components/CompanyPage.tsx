@@ -1,4 +1,4 @@
-import { useRef, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { ServiceCards } from './ServicesSection';
 import { profiles } from '../data/serviceProfiles';
 import type { DivisionId } from '../data/servicesData';
@@ -91,42 +91,72 @@ function AboutPage() {
 
 function ServiceEnquiry({ title }: { title: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [mailtoHref, setMailtoHref] = useState<string | null>(null);
+
+  function openDialog() {
+    setMailtoHref(null);
+    dialog.current?.showModal();
+  }
 
   function prepareEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
+    const name = String(fields.get('name') || '').trim();
+    const email = String(fields.get('email') || '').trim();
+    const company = String(fields.get('company') || '').trim();
+    const message = String(fields.get('message') || '').trim();
     const body = [
       'Service: ' + title,
-      'Name: ' + fields.get('name'),
-      'Email: ' + fields.get('email'),
-      fields.get('company') && 'Company: ' + fields.get('company'),
-    ].filter(Boolean).join('\n') + '\n\n' + fields.get('message');
-    window.location.href = 'mailto:project@bansalgeo.com?subject=' +
+      'Name: ' + name,
+      'Email: ' + email,
+      company && 'Company: ' + company,
+    ].filter(Boolean).join('\n') + '\n\n' + message;
+    const href = 'mailto:project@bansalgeo.com?subject=' +
       encodeURIComponent('Project enquiry - ' + title) + '&body=' + encodeURIComponent(body);
+    setMailtoHref(href);
+    window.location.href = href;
   }
 
   return (
     <>
-      <button type="button" className="enquire" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+      <button type="button" className="enquire" aria-haspopup="dialog" onClick={openDialog}>
         Enquire about this service <ArrowUpRight size={18} aria-hidden="true" />
       </button>
       <dialog className="enquiry-form" ref={dialog} aria-labelledby="enquiry-title"
+        onClose={() => setMailtoHref(null)}
         onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
-        <form onSubmit={prepareEmail}>
-          <div>
-            <h2 id="enquiry-title">Project enquiry</h2>
-            <button type="button" aria-label="Close enquiry" onClick={() => dialog.current?.close()}><X size={21} /></button>
-          </div>
-          <strong>{title}</strong>
-          <label>Full name<input name="name" autoComplete="name" required pattern=".*\S.*" maxLength={100} /></label>
-          <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={160} /></label>
-          <label>Company (optional)<input name="company" autoComplete="organization" maxLength={100} /></label>
-          <label>Project details<textarea name="message" rows={4} required maxLength={1000}
-            placeholder="Tell us about your site and the work you need."
-            onChange={e => e.target.setCustomValidity(e.target.value.trim() ? '' : 'Please describe your project.')} /></label>
-          <small>Review and send your draft to project@bansalgeo.com in your email app.</small>
-          <button className="enquire" type="submit">Open email draft <ArrowUpRight size={18} aria-hidden="true" /></button>
-        </form>
+        {mailtoHref ? (
+          <form onSubmit={e => { e.preventDefault(); dialog.current?.close(); }}>
+            <div>
+              <h2 id="enquiry-title">Email draft ready</h2>
+              <button type="button" aria-label="Close enquiry" onClick={() => dialog.current?.close()}><X size={21} /></button>
+            </div>
+            <strong>{title}</strong>
+            <p className="mt-2 text-sm text-[#464b50]">
+              Your enquiry was handed off to your email app for <strong>project@bansalgeo.com</strong>. If no mail window opened, use the link below or call <strong>+91 90010 85208</strong>.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a className="scope-link" href={mailtoHref}>Open email app <ArrowUpRight size={16} aria-hidden="true" /></a>
+            </div>
+            <button className="enquire" type="submit">Done</button>
+          </form>
+        ) : (
+          <form onSubmit={prepareEmail}>
+            <div>
+              <h2 id="enquiry-title">Project enquiry</h2>
+              <button type="button" aria-label="Close enquiry" onClick={() => dialog.current?.close()}><X size={21} /></button>
+            </div>
+            <strong>{title}</strong>
+            <label>Full name<input name="name" autoComplete="name" required pattern=".*\S.*" maxLength={100} /></label>
+            <label>Email address<input name="email" type="email" autoComplete="email" required maxLength={160} /></label>
+            <label>Company (optional)<input name="company" autoComplete="organization" maxLength={100} /></label>
+            <label>Project details<textarea name="message" rows={4} required maxLength={1000}
+              placeholder="Tell us about your site and the work you need."
+              onChange={e => e.target.setCustomValidity(e.target.value.trim() ? '' : 'Please describe your project.')} /></label>
+            <small>Review and send your draft to project@bansalgeo.com in your email app.</small>
+            <button className="enquire" type="submit">Open email draft <ArrowUpRight size={18} aria-hidden="true" /></button>
+          </form>
+        )}
       </dialog>
     </>
   );
@@ -174,10 +204,18 @@ function DivisionPage({id}: {id: DivisionId}) {
 
 export function CompanyPage({page}: {page:'about'|'services'}) {
   const about = page === 'about';
-  const service = !about && BGS_DIVISIONS.find(item => item.id === location.pathname.split('/')[2]);
+  const slug = location.pathname.split('/')[2];
+  const hasSlug = !about && Boolean(slug) && slug !== 'index.html';
+  const service = hasSlug ? BGS_DIVISIONS.find(item => item.id === slug) : undefined;
   return (
     <div className="company-page">
-      {service ? <DivisionPage id={service.id} /> : <>
+      {hasSlug && !service ? (
+        <section className="page-width py-36 text-center">
+          <h1>Service not found</h1>
+          <p>The requested service division does not exist or may have moved.</p>
+          <a className="scope-link" href="/services/">Browse all services <ArrowUpRight size={17} /></a>
+        </section>
+      ) : service ? <DivisionPage id={service.id} /> : <>
       <div className="company-banner">
         <img src={about ? '/images/company/kit.jpg' : '/images/company/quarry.jpg'} alt="" />
         <div className="page-width">
