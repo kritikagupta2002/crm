@@ -33,9 +33,9 @@ const divisions = {
 function TeamSection() {
   const members = [
     { photo: 'amit-bansal', name: 'Dr. Amit Kumar Bansal', role: 'Managing Director & Chief Geologist' },
-    { photo: 'dharmendra', name: 'Dharmendra Goyal', role: 'Managing Director' },
-    { photo: 'team-03', name: 'Balveer Singh Yadav', role: 'Jr. Geologist' },
+    { photo: 'dharmendra', name: 'Dharmendra Goyal', role: 'Executive Director' },
     { photo: 'team-04', name: 'Madhurika Saini', role: 'Sr. GIS Analyst' },
+    { photo: 'team-03', name: 'Balveer Singh Yadav', role: 'Jr. Geologist' },
   ];
   return (
     <section id="team" className="page-width team-section" aria-labelledby="team-title">
