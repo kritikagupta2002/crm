@@ -1,0 +1,78 @@
+.service-nav {display:flex;align-items:center}
+.service-nav>a.halden-upper-link {padding-right:4px}
+.service-nav .halden-trigger {padding:13px 12px 13px 5px}
+.company-page {background:white;color:#191c20}
+.page-width {width:min(1080px,88%);margin:auto}
+.company-banner {position:relative;isolation:isolate;color:white;background:#15181b;padding:clamp(135px,13vw,196px) 0 44px;font-size:14px}
+.company-banner img,.company-banner::after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.company-banner::after {content:'';background:linear-gradient(90deg,#080a0deb,transparent 95%),linear-gradient(#080a0d33,#080a0d52);z-index:-1}
+.company-banner a {color:#fde68a;margin-right:6px}
+.company-banner h1 {font-size:clamp(52px,6.5vw,94px);letter-spacing:-.05em;font-weight:500;line-height:1.12;margin-top:10px}
+.company-banner em {font:italic 400 1em 'Playfair Display',Georgia,serif;color:#fde68a}
+.company-page h2 {font-weight:500;letter-spacing:-.04em;font-size:clamp(30px,3vw,42px);line-height:1.12}
+.company-page h3 {font-weight:500;letter-spacing:-.02em;font-size:23px}
+.company-page p {color:#464b50;line-height:1.6;margin-top:15px;font-size:17px}
+.profile-intro,.principles {display:grid;gap:6%;align-items:start;padding-block:clamp(40px,5vw,70px)}
+.profile-intro {grid-template-columns:1.07fr 1fr;align-items:center}
+.profile-intro h3 {margin-top:20px}
+.profile-intro h3+p,.principles p {margin-top:7px;font-size:16px}
+.profile-intro img {width:100%;object-fit:cover;aspect-ratio:1.42;border-radius:20px}
+.profile-intro figcaption {margin-top:9px;color:#62676e;font-size:14px}
+.principles {grid-template-columns:.9fr 1.5fr 1fr;border-block:1px solid #ddd9d2;padding-block:32px}
+.principles h3 {color:#8b641e}
+.field-work a {display:inline-flex;align-items:center;gap:8px;margin-top:24px;border-bottom:1px solid #b18942;padding-bottom:4px}
+@media(max-width:800px) {
+  .profile-intro,.principles {grid-template-columns:1fr;gap:24px}
+  .company-page p {font-size:16px}
+  .field-work img {order:1}
+}
+.scope-link {display:inline-flex;align-items:center;gap:8px;margin-top:24px;padding-bottom:4px;border-bottom:1px solid #b38931;font-weight:500}
+.scope-link:hover {color:#835e19}
+.company-banner.detail-banner {padding:clamp(116px,11vw,165px) 0 38px}
+.detail-banner::after {background:linear-gradient(90deg,#0a0e12eb,#0a0e1255),linear-gradient(transparent,#0a0e1255)}
+.detail-banner h1 {font-size:clamp(38px,5.25vw,76px);max-width:23ch;text-wrap:balance}
+.scope-layout {display:grid;grid-template-columns:1fr 35%;gap:7%;padding-block:clamp(36px,5vw,74px)}
+.scope-layout p.scope-intro {font-size:clamp(18px,1.55vw,22px);line-height:1.5;color:#24282a;margin:0}
+.scope-group {scroll-margin-top:102px;border-top:1px solid #dedbd4;margin-top:32px;padding-top:29px}
+.scope-group h2 {font-size:clamp(26px,2.5vw,34px);line-height:1.18}
+.scope-group ul {margin:17px 0 0;padding-left:20px;list-style:disc;line-height:1.55}
+.scope-group li {padding:4px 0 4px 4px}
+.scope-group li::marker {color:#a7791e}
+.scope-layout aside {position:sticky;top:100px;align-self:start}
+.scope-layout img {width:100%;object-fit:contain;max-height:40svh;border-radius:14px;cursor:zoom-in}
+.scope-layout figcaption {color:#555d63;font-size:14px;margin-top:10px;line-height:1.5}
+.enquire {display:flex;align-items:center;justify-content:center;gap:14px;background:#fde68a;color:#17191c;font-weight:600;border-radius:28px;padding:15px 18px;margin-top:24px;text-align:center}
+.enquire:hover {background:#ffedab}
+@media(max-width:800px) {
+  .scope-layout {grid-template-columns:1fr;gap:34px}
+  .scope-layout aside {position:static}
+  .scope-layout img {max-height:340px}
+}
+
+.service-directory {padding-block:clamp(30px,4vw,60px)}
+.enquire {width:100%;cursor:pointer}
+body:has(.enquiry-form[open]) {overflow:hidden}
+.enquiry-form {margin:auto;width:min(510px,92vw);max-height:90dvh;overscroll-behavior:contain;border-radius:22px;background:white;color:#191c20}
+.enquiry-form::backdrop {background:#08090cb0;backdrop-filter:blur(4px)}
+.enquiry-form form {padding:clamp(20px,3vw,32px)}
+.enquiry-form form>div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.enquiry-form h2 {font-size:29px}
+.enquiry-form form>div button {cursor:pointer;padding:7px;border-radius:50%;background:#f1f2f3}
+.enquiry-form strong {display:block;color:#805b19;font-size:16px;font-weight:500;margin:6px 0 18px}
+.enquiry-form label {display:block;font-size:14px;font-weight:500;margin:12px 0}
+.enquiry-form input,.enquiry-form textarea {display:block;width:100%;padding:9px 12px;margin-top:5px;border:1px solid #ccd0d3;border-radius:9px;font-size:16px;font-weight:400;resize:vertical}
+.enquiry-form :focus-visible {outline:2px solid #946910;outline-offset:2px}
+.enquiry-form small {display:block;color:#515961;font-size:13px;line-height:1.5}
+.enquiry-form .enquire {margin-top:16px;padding:12px}
+.team-section {scroll-margin-top:94px;border-top:1px solid #ddd9d2;padding:38px 0 60px}
+.team-section h2 em {font:italic 400 1em 'Playfair Display',Georgia,serif;color:#956b19}
+.team-portraits {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2vw,26px);margin-top:26px}
+.team-portraits img {display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center top;border-radius:18px;background:#f1f2f3}
+.team-portraits figcaption {margin-top:11px;font-size:clamp(17px,1.55vw,21px);font-weight:500;letter-spacing:-.02em}
+.team-portraits figcaption span {display:block;margin-top:3px;font-size:13.5px;font-weight:500;letter-spacing:0;color:#956b19}
+@media(max-width:760px){
+  .team-portraits {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px}
+  .team-portraits img {border-radius:13px}
+  .team-section {padding:28px 0 40px}
+}
+
